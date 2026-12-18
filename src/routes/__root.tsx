@@ -1,4 +1,4 @@
-﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -76,9 +76,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Summit School Hub" },
-      { name: "description", content: "For Premium Education — manage pupils, parents, staff, attendance, fees, exams and more." },
-      { property: "og:title", content: "Summit School Hub" },
+      { title: "Summit Grove Academy" },
+      {
+        name: "description",
+        content:
+          "For Premium Education — manage pupils, parents, staff, attendance, fees, exams and more.",
+      },
+      { property: "og:title", content: "Summit Grove Academy" },
       { property: "og:description", content: "For Premium Education" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

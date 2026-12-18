@@ -139,7 +139,7 @@ function BackupPage() {
         title="System backup"
         description="Back up and restore everything — database and uploaded files"
       />
-      <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="workspace-page p-6 max-w-4xl mx-auto space-y-6">
         <Card>
           <CardHeader>
             <CardTitle className="font-display text-xl flex items-center gap-2">
@@ -377,8 +377,9 @@ function RestoreCard() {
           fresh full backup first if there's anything since your last one you'd want to keep.
         </p>
         <div>
-          <Label>Backup file (.zip)</Label>
+          <Label htmlFor="field-backup-379">Backup file (.zip)</Label>
           <input
+            id="field-backup-379"
             ref={inputRef}
             type="file"
             accept=".zip"

@@ -7,9 +7,29 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Wand2, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -22,7 +42,9 @@ export const Route = createFileRoute("/_authenticated/academic-years")({
 });
 
 function fmt(d?: string) {
-  return d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
+  return d
+    ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    : "—";
 }
 
 function toISO(d: Date) {
@@ -33,7 +55,11 @@ function toISO(d: Date) {
 // (by end date) and rolls the whole span forward by exactly one year, incrementing a purely
 // numeric name (e.g. "2026" -> "2027"). Pre-fills the same form the admin would fill in by
 // hand — nothing is saved until they review and hit Save.
-function computeNextYearDefaults(years: AcademicYear[]): { name: string; startDate: string; endDate: string } {
+function computeNextYearDefaults(years: AcademicYear[]): {
+  name: string;
+  startDate: string;
+  endDate: string;
+} {
   if (years.length === 0) {
     const y = new Date().getFullYear();
     return { name: String(y), startDate: `${y}-01-01`, endDate: `${y}-12-31` };
@@ -46,9 +72,10 @@ function computeNextYearDefaults(years: AcademicYear[]): { name: string; startDa
   end.setDate(end.getDate() - 1);
   const trimmed = latest.name.trim();
   const asNumber = Number(trimmed);
-  const name = trimmed !== "" && Number.isFinite(asNumber) && String(asNumber) === trimmed
-    ? String(asNumber + 1)
-    : `${latest.name} (next)`;
+  const name =
+    trimmed !== "" && Number.isFinite(asNumber) && String(asNumber) === trimmed
+      ? String(asNumber + 1)
+      : `${latest.name} (next)`;
   return { name, startDate: toISO(start), endDate: toISO(end) };
 }
 
@@ -57,7 +84,11 @@ function AcademicYearsPage() {
   const { permissions } = useAuth();
   const canManage = hasPermission(permissions, "academic_years:manage");
   const [yearOpen, setYearOpen] = useState(false);
-  const [yearPrefill, setYearPrefill] = useState<{ name: string; startDate: string; endDate: string } | null>(null);
+  const [yearPrefill, setYearPrefill] = useState<{
+    name: string;
+    startDate: string;
+    endDate: string;
+  } | null>(null);
   const [editingYear, setEditingYear] = useState<AcademicYear | null>(null);
   const [termOpen, setTermOpen] = useState(false);
   const [editingTerm, setEditingTerm] = useState<any | null>(null);
@@ -72,55 +103,128 @@ function AcademicYearsPage() {
   });
 
   const createYear = useMutation({
-    mutationFn: (f: any) => api.academicYears.create({ name: f.name, startDate: f.startDate, endDate: f.endDate, ...({ isCurrent: f.isCurrent } as any) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["years-global"] }); toast.success("Academic year added"); setYearOpen(false); },
+    mutationFn: (f: any) =>
+      api.academicYears.create({
+        name: f.name,
+        startDate: f.startDate,
+        endDate: f.endDate,
+        ...({ isCurrent: f.isCurrent } as any),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["years-global"] });
+      toast.success("Academic year added");
+      setYearOpen(false);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const deleteYear = useMutation({
     mutationFn: (id: string) => api.academicYears.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["years-global"] }); qc.invalidateQueries({ queryKey: ["academic-years-terms"] }); toast.success("Academic year deleted"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["years-global"] });
+      qc.invalidateQueries({ queryKey: ["academic-years-terms"] });
+      toast.success("Academic year deleted");
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const updateYear = useMutation({
-    mutationFn: ({ id, data }: any) => api.academicYears.update(id, { name: data.name, startDate: data.startDate, endDate: data.endDate, ...({ isCurrent: data.isCurrent } as any) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["years-global"] }); toast.success("Academic year updated"); setEditingYear(null); },
+    mutationFn: ({ id, data }: any) =>
+      api.academicYears.update(id, {
+        name: data.name,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        ...({ isCurrent: data.isCurrent } as any),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["years-global"] });
+      toast.success("Academic year updated");
+      setEditingYear(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
   const createTerm = useMutation({
-    mutationFn: (f: any) => api.academicYears.terms.create(f.yearId, { name: f.name, startDate: f.startDate, endDate: f.endDate, ...({ isCurrent: f.isCurrent } as any) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["academic-years-terms"] }); toast.success("Term added"); setTermOpen(false); },
+    mutationFn: (f: any) =>
+      api.academicYears.terms.create(f.yearId, {
+        name: f.name,
+        startDate: f.startDate,
+        endDate: f.endDate,
+        ...({ isCurrent: f.isCurrent } as any),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["academic-years-terms"] });
+      toast.success("Term added");
+      setTermOpen(false);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const deleteTerm = useMutation({
     mutationFn: (id: string) => api.academicYears.terms.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["academic-years-terms"] }); toast.success("Term deleted"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["academic-years-terms"] });
+      toast.success("Term deleted");
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const updateTerm = useMutation({
-    mutationFn: ({ id, data }: any) => api.academicYears.terms.update(id, { name: data.name, startDate: data.startDate, endDate: data.endDate, ...({ isCurrent: data.isCurrent } as any) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["academic-years-terms"] }); toast.success("Term updated"); setEditingTerm(null); },
+    mutationFn: ({ id, data }: any) =>
+      api.academicYears.terms.update(id, {
+        name: data.name,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        ...({ isCurrent: data.isCurrent } as any),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["academic-years-terms"] });
+      toast.success("Term updated");
+      setEditingTerm(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
   return (
     <>
-      <PageHeader title="Academic years & terms" description="Manage the school calendar's years and terms" />
-      <div className="p-6 space-y-8">
+      <PageHeader
+        title="Academic years & terms"
+        description="Manage the school calendar's years and terms"
+      />
+      <div className="workspace-page p-6 space-y-8">
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Academic years</h2>
             {canManage && (
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => { setYearPrefill(computeNextYearDefaults(years)); setYearOpen(true); }}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setYearPrefill(computeNextYearDefaults(years));
+                    setYearOpen(true);
+                  }}
+                >
                   <Wand2 className="h-4 w-4 mr-1" /> Auto-create next year
                 </Button>
-                <Button size="sm" onClick={() => { setYearPrefill(null); setYearOpen(true); }}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setYearPrefill(null);
+                    setYearOpen(true);
+                  }}
+                >
                   <Plus className="h-4 w-4 mr-1" /> Add year
                 </Button>
-                <Dialog open={yearOpen} onOpenChange={(o) => { setYearOpen(o); if (!o) setYearPrefill(null); }}>
+                <Dialog
+                  open={yearOpen}
+                  onOpenChange={(o) => {
+                    setYearOpen(o);
+                    if (!o) setYearPrefill(null);
+                  }}
+                >
                   <DialogContent>
-                    <YearForm key={yearPrefill ? "auto" : "manual"} initial={yearPrefill} onSubmit={(f: any) => createYear.mutate(f)} />
+                    <YearForm
+                      key={yearPrefill ? "auto" : "manual"}
+                      initial={yearPrefill}
+                      onSubmit={(f: any) => createYear.mutate(f)}
+                    />
                   </DialogContent>
                 </Dialog>
               </div>
@@ -129,11 +233,21 @@ function AcademicYearsPage() {
           <div className="rounded-lg border bg-card">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Start</TableHead>
+                  <TableHead>End</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
               </TableHeader>
               <TableBody>
                 {!yearsLoading && years.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No academic years yet.</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                      No academic years yet.
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   years.map((y) => (
                     <TableRow key={y.id}>
@@ -143,12 +257,31 @@ function AcademicYearsPage() {
                       <TableCell>{y.isCurrent && <Badge>Current</Badge>}</TableCell>
                       <TableCell className="text-right whitespace-nowrap">
                         {canManage && (
-                          <Button variant="ghost" size="sm" onClick={() => setEditingYear(y)}>
+                          <Button
+                            aria-label="Edit record"
+                            title="Edit record"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingYear(y)}
+                          >
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
                         {canManage && (
-                          <Button variant="ghost" size="sm" onClick={() => { if (confirm(`Delete academic year "${y.name}"? This also removes its terms.`)) deleteYear.mutate(y.id); }}>
+                          <Button
+                            aria-label="Delete record"
+                            title="Delete record"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `Delete academic year "${y.name}"? This also removes its terms.`,
+                                )
+                              )
+                                deleteYear.mutate(y.id);
+                            }}
+                          >
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         )}
@@ -166,7 +299,11 @@ function AcademicYearsPage() {
             <h2 className="text-sm font-semibold">Terms</h2>
             {canManage && (
               <Dialog open={termOpen} onOpenChange={setTermOpen}>
-                <DialogTrigger asChild><Button size="sm" disabled={years.length === 0}><Plus className="h-4 w-4 mr-1" /> Add term</Button></DialogTrigger>
+                <DialogTrigger asChild>
+                  <Button size="sm" disabled={years.length === 0}>
+                    <Plus className="h-4 w-4 mr-1" /> Add term
+                  </Button>
+                </DialogTrigger>
                 <TermForm years={years} onSubmit={(f: any) => createTerm.mutate(f)} />
               </Dialog>
             )}
@@ -174,11 +311,22 @@ function AcademicYearsPage() {
           <div className="rounded-lg border bg-card">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead>Academic year</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Academic year</TableHead>
+                  <TableHead>Start</TableHead>
+                  <TableHead>End</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
               </TableHeader>
               <TableBody>
                 {!termsLoading && terms.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No terms yet.</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                      No terms yet.
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   terms.map((t) => (
                     <TableRow key={t.id}>
@@ -189,12 +337,26 @@ function AcademicYearsPage() {
                       <TableCell>{t.isCurrent && <Badge>Current</Badge>}</TableCell>
                       <TableCell className="text-right whitespace-nowrap">
                         {canManage && (
-                          <Button variant="ghost" size="sm" onClick={() => setEditingTerm(t)}>
+                          <Button
+                            aria-label="Edit record"
+                            title="Edit record"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingTerm(t)}
+                          >
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
                         {canManage && (
-                          <Button variant="ghost" size="sm" onClick={() => { if (confirm(`Delete term "${t.name}"?`)) deleteTerm.mutate(t.id); }}>
+                          <Button
+                            aria-label="Delete record"
+                            title="Delete record"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (confirm(`Delete term "${t.name}"?`)) deleteTerm.mutate(t.id);
+                            }}
+                          >
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         )}
@@ -212,7 +374,12 @@ function AcademicYearsPage() {
           <DialogContent>
             <YearForm
               mode="edit"
-              initial={{ name: editingYear.name, startDate: editingYear.startDate, endDate: editingYear.endDate, isCurrent: editingYear.isCurrent }}
+              initial={{
+                name: editingYear.name,
+                startDate: editingYear.startDate,
+                endDate: editingYear.endDate,
+                isCurrent: editingYear.isCurrent,
+              }}
               onSubmit={(f: any) => updateYear.mutate({ id: editingYear.id, data: f })}
             />
           </DialogContent>
@@ -223,7 +390,13 @@ function AcademicYearsPage() {
           <TermForm
             years={years}
             mode="edit"
-            initial={{ yearId: editingTerm.academicYear?.id, name: editingTerm.name, startDate: editingTerm.startDate, endDate: editingTerm.endDate, isCurrent: editingTerm.isCurrent }}
+            initial={{
+              yearId: editingTerm.academicYear?.id,
+              name: editingTerm.name,
+              startDate: editingTerm.startDate,
+              endDate: editingTerm.endDate,
+              isCurrent: editingTerm.isCurrent,
+            }}
             onSubmit={(f: any) => updateTerm.mutate({ id: editingTerm.id, data: f })}
           />
         </Dialog>
@@ -232,26 +405,78 @@ function AcademicYearsPage() {
   );
 }
 
-function YearForm({ onSubmit, initial, mode }: { onSubmit: (f: any) => void; initial?: { name: string; startDate: string; endDate: string; isCurrent?: boolean } | null; mode?: "auto" | "edit" }) {
-  const [f, setF] = useState({ name: initial?.name ?? "", startDate: initial?.startDate ?? "", endDate: initial?.endDate ?? "", isCurrent: initial?.isCurrent ?? false });
+function YearForm({
+  onSubmit,
+  initial,
+  mode,
+}: {
+  onSubmit: (f: any) => void;
+  initial?: { name: string; startDate: string; endDate: string; isCurrent?: boolean } | null;
+  mode?: "auto" | "edit";
+}) {
+  const [f, setF] = useState({
+    name: initial?.name ?? "",
+    startDate: initial?.startDate ?? "",
+    endDate: initial?.endDate ?? "",
+    isCurrent: initial?.isCurrent ?? false,
+  });
   const set = (k: string, v: any) => setF({ ...f, [k]: v });
   return (
     <>
-      <DialogHeader><DialogTitle>{mode === "edit" ? "Edit academic year" : initial ? "Auto-filled next academic year" : "New academic year"}</DialogTitle></DialogHeader>
+      <DialogHeader>
+        <DialogTitle>
+          {mode === "edit"
+            ? "Edit academic year"
+            : initial
+              ? "Auto-filled next academic year"
+              : "New academic year"}
+        </DialogTitle>
+      </DialogHeader>
       {initial && mode !== "edit" && (
         <p className="text-xs text-muted-foreground -mt-1">
           Dates computed from the latest configured year — review and adjust before saving.
         </p>
       )}
       <div className="space-y-3">
-        <div><Label>Name</Label><Input placeholder="2026" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
-        <div className="grid grid-cols-2 gap-3">
-          <div><Label>Start date</Label><Input type="date" value={f.startDate} onChange={(e) => set("startDate", e.target.value)} /></div>
-          <div><Label>End date</Label><Input type="date" value={f.endDate} onChange={(e) => set("endDate", e.target.value)} /></div>
+        <div>
+          <Label htmlFor="field-academic-years-246">Name</Label>
+          <Input
+            id="field-academic-years-246"
+            placeholder="2026"
+            value={f.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </div>
-        <div className="flex items-center gap-2 pt-1"><Switch checked={f.isCurrent} onCheckedChange={(v) => set("isCurrent", v)} /><Label>Set as current academic year</Label></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="field-academic-years-248">Start date</Label>
+            <Input
+              id="field-academic-years-248"
+              type="date"
+              value={f.startDate}
+              onChange={(e) => set("startDate", e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="field-academic-years-249">End date</Label>
+            <Input
+              id="field-academic-years-249"
+              type="date"
+              value={f.endDate}
+              onChange={(e) => set("endDate", e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 pt-1">
+          <Switch checked={f.isCurrent} onCheckedChange={(v) => set("isCurrent", v)} />
+          <Label>Set as current academic year</Label>
+        </div>
       </div>
-      <DialogFooter><Button onClick={() => onSubmit(f)} disabled={!f.name || !f.startDate || !f.endDate}>Save</Button></DialogFooter>
+      <DialogFooter>
+        <Button onClick={() => onSubmit(f)} disabled={!f.name || !f.startDate || !f.endDate}>
+          Save
+        </Button>
+      </DialogFooter>
     </>
   );
 }
@@ -267,22 +492,67 @@ function TermForm({ years, onSubmit, initial, mode }: any) {
   const set = (k: string, v: any) => setF({ ...f, [k]: v });
   return (
     <DialogContent>
-      <DialogHeader><DialogTitle>{mode === "edit" ? "Edit term" : "New term"}</DialogTitle></DialogHeader>
+      <DialogHeader>
+        <DialogTitle>{mode === "edit" ? "Edit term" : "New term"}</DialogTitle>
+      </DialogHeader>
       <div className="space-y-3">
-        <div><Label>Academic year</Label>
+        <div>
+          <Label htmlFor="field-academic-years-271">Academic year</Label>
           <Select value={f.yearId} onValueChange={(v) => set("yearId", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>{years.map((y: any) => <SelectItem key={y.id} value={y.id}>{y.name}</SelectItem>)}</SelectContent>
+            <SelectTrigger id="field-academic-years-271">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              {years.map((y: any) => (
+                <SelectItem key={y.id} value={y.id}>
+                  {y.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
-        <div><Label>Name</Label><Input placeholder="Term 1" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
-        <div className="grid grid-cols-2 gap-3">
-          <div><Label>Start date</Label><Input type="date" value={f.startDate} onChange={(e) => set("startDate", e.target.value)} /></div>
-          <div><Label>End date</Label><Input type="date" value={f.endDate} onChange={(e) => set("endDate", e.target.value)} /></div>
+        <div>
+          <Label htmlFor="field-academic-years-277">Name</Label>
+          <Input
+            id="field-academic-years-277"
+            placeholder="Term 1"
+            value={f.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </div>
-        <div className="flex items-center gap-2 pt-1"><Switch checked={f.isCurrent} onCheckedChange={(v) => set("isCurrent", v)} /><Label>Set as current term</Label></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="field-academic-years-279">Start date</Label>
+            <Input
+              id="field-academic-years-279"
+              type="date"
+              value={f.startDate}
+              onChange={(e) => set("startDate", e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="field-academic-years-280">End date</Label>
+            <Input
+              id="field-academic-years-280"
+              type="date"
+              value={f.endDate}
+              onChange={(e) => set("endDate", e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 pt-1">
+          <Switch checked={f.isCurrent} onCheckedChange={(v) => set("isCurrent", v)} />
+          <Label>Set as current term</Label>
+        </div>
       </div>
-      <DialogFooter><Button onClick={() => onSubmit(f)} disabled={!f.yearId || !f.name || !f.startDate || !f.endDate}>Save</Button></DialogFooter>
+      <DialogFooter>
+        <Button
+          onClick={() => onSubmit(f)}
+          disabled={!f.yearId || !f.name || !f.startDate || !f.endDate}
+        >
+          Save
+        </Button>
+      </DialogFooter>
     </DialogContent>
   );
 }

@@ -6,11 +6,28 @@ import { ProfileHeader, Section, Field } from "@/components/ProfileHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { money } from "@/lib/format";
-import { ArrowLeft, School, Wallet, FileSignature, Hash, Mail, Phone, BriefcaseBusiness, CalendarClock } from "lucide-react";
+import {
+  ArrowLeft,
+  School,
+  Wallet,
+  FileSignature,
+  Hash,
+  Mail,
+  Phone,
+  BriefcaseBusiness,
+  CalendarClock,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/staff_/$staffId")({
   head: () => ({ meta: [{ title: "Staff profile" }] }),
@@ -21,13 +38,30 @@ function StaffDetail() {
   const { staffId } = Route.useParams();
   const navigate = useNavigate();
 
-  const { data: staff, isLoading } = useQuery({ queryKey: ["staff-one", staffId], queryFn: () => api.staff.get(staffId) });
-  const { data: classes = [] } = useQuery({ queryKey: ["classes-list"], queryFn: () => api.classes.list() });
-  const { data: payslips = [] } = useQuery({ queryKey: ["staff-payslips", staffId], queryFn: () => api.payroll.payslips.list(undefined, staffId) });
-  const { data: leave = [] } = useQuery({ queryKey: ["staff-leave", staffId], queryFn: () => api.leave.list(staffId) });
+  const { data: staff, isLoading } = useQuery({
+    queryKey: ["staff-one", staffId],
+    queryFn: () => api.staff.get(staffId),
+  });
+  const { data: classes = [] } = useQuery({
+    queryKey: ["classes-list"],
+    queryFn: () => api.classes.list(),
+  });
+  const { data: payslips = [] } = useQuery({
+    queryKey: ["staff-payslips", staffId],
+    queryFn: () => api.payroll.payslips.list(undefined, staffId),
+  });
+  const { data: leave = [] } = useQuery({
+    queryKey: ["staff-leave", staffId],
+    queryFn: () => api.leave.list(staffId),
+  });
 
   if (isLoading) return <div className="p-6 text-muted-foreground">Loading…</div>;
-  if (!staff) return <div className="p-6"><EmptyState message="Staff member not found." /></div>;
+  if (!staff)
+    return (
+      <div className="p-6">
+        <EmptyState message="Staff member not found." />
+      </div>
+    );
 
   const assignedClasses = classes.filter((c) => c.classTeacher?.id === staff.id);
   const roleLabel = staff.roleCategory ?? (staff.isTeacher ? "Teacher" : "Staff");
@@ -36,18 +70,28 @@ function StaffDetail() {
     <>
       <PageHeader
         title="Staff profile"
-        actions={<Button variant="outline" onClick={() => navigate({ to: "/staff" })}><ArrowLeft className="h-4 w-4 mr-1" /> Back to staff</Button>}
+        actions={
+          <Button variant="outline" onClick={() => navigate({ to: "/staff" })}>
+            <ArrowLeft className="h-4 w-4 mr-1" /> Back to staff
+          </Button>
+        }
       />
-      <div className="p-6 space-y-6">
+      <div className="workspace-page p-6 space-y-6">
         <ProfileHeader
           photoUrl={staff.photoUrl}
           name={staff.fullName}
           subtitle={roleLabel}
-          badges={<>
-            <Badge variant={staff.status === "ACTIVE" ? "success" : "secondary"}>{staff.status}</Badge>
-            {staff.isTeacher && <Badge variant="outline">Teacher</Badge>}
-            <Badge variant={staff.userId ? "success" : "secondary"}>{staff.userId ? "Login active" : "No login"}</Badge>
-          </>}
+          badges={
+            <>
+              <Badge variant={staff.status === "ACTIVE" ? "success" : "secondary"}>
+                {staff.status}
+              </Badge>
+              {staff.isTeacher && <Badge variant="outline">Teacher</Badge>}
+              <Badge variant={staff.userId ? "success" : "secondary"}>
+                {staff.userId ? "Login active" : "No login"}
+              </Badge>
+            </>
+          }
           meta={[
             { icon: Hash, label: "Staff no.", value: staff.staffNo },
             { icon: BriefcaseBusiness, label: "Role / position", value: roleLabel },
@@ -71,72 +115,139 @@ function StaffDetail() {
           </TabsList>
 
           <TabsContent value="overview">
-            <Card className="mt-3"><CardContent className="pt-5 space-y-6 text-sm">
-              <Section title="Contact">
-                <Field icon={Mail} label="Email" value={staff.email ?? "—"} />
-                <Field icon={Phone} label="Phone" value={staff.phone ?? "—"} />
-                <Field label="Gender" value={staff.gender ?? "—"} />
-              </Section>
-              <Section title="Employment">
-                <Field icon={BriefcaseBusiness} label="Employment type" value={staff.employmentType ?? "—"} />
-                <Field icon={CalendarClock} label="Contract end" value={staff.contractEndDate ? new Date(staff.contractEndDate).toLocaleDateString() : "—"} />
-                <Field label="Role / position" value={roleLabel} />
-              </Section>
-            </CardContent></Card>
+            <Card className="mt-3">
+              <CardContent className="pt-5 space-y-6 text-sm">
+                <Section title="Contact">
+                  <Field icon={Mail} label="Email" value={staff.email ?? "—"} />
+                  <Field icon={Phone} label="Phone" value={staff.phone ?? "—"} />
+                  <Field label="Gender" value={staff.gender ?? "—"} />
+                </Section>
+                <Section title="Employment">
+                  <Field
+                    icon={BriefcaseBusiness}
+                    label="Employment type"
+                    value={staff.employmentType ?? "—"}
+                  />
+                  <Field
+                    icon={CalendarClock}
+                    label="Contract end"
+                    value={
+                      staff.contractEndDate
+                        ? new Date(staff.contractEndDate).toLocaleDateString()
+                        : "—"
+                    }
+                  />
+                  <Field label="Role / position" value={roleLabel} />
+                </Section>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="classes">
-            <Card className="mt-3"><CardContent className="pt-5">
-              {assignedClasses.length === 0 ? <EmptyState message="Not assigned as class teacher for any class." /> : (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Stream</TableHead><TableHead>Capacity</TableHead></TableRow></TableHeader>
-                  <TableBody>{assignedClasses.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell className="font-medium">{c.name}</TableCell>
-                      <TableCell>{c.stream ?? "—"}</TableCell>
-                      <TableCell>{c.capacity ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}</TableBody>
-                </Table>
-              )}
-            </CardContent></Card>
+            <Card className="mt-3">
+              <CardContent className="pt-5">
+                {assignedClasses.length === 0 ? (
+                  <EmptyState message="Not assigned as class teacher for any class." />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Stream</TableHead>
+                        <TableHead>Capacity</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assignedClasses.map((c) => (
+                        <TableRow key={c.id}>
+                          <TableCell className="font-medium">{c.name}</TableCell>
+                          <TableCell>{c.stream ?? "—"}</TableCell>
+                          <TableCell>{c.capacity ?? "—"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="payroll">
-            <Card className="mt-3"><CardContent className="pt-5">
-              {payslips.length === 0 ? <EmptyState message="No payslips yet." /> : (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Period</TableHead><TableHead className="text-right">Basic</TableHead><TableHead className="text-right">Allowances</TableHead><TableHead className="text-right">Deductions</TableHead><TableHead className="text-right">Net pay</TableHead></TableRow></TableHeader>
-                  <TableBody>{payslips.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell>{p.period?.periodLabel ?? "—"}</TableCell>
-                      <TableCell className="text-right">{money(p.basic)}</TableCell>
-                      <TableCell className="text-right">{money(p.allowances)}</TableCell>
-                      <TableCell className="text-right">{money(p.deductions)}</TableCell>
-                      <TableCell className="text-right font-semibold">{money(p.netPay)}</TableCell>
-                    </TableRow>
-                  ))}</TableBody>
-                </Table>
-              )}
-            </CardContent></Card>
+            <Card className="mt-3">
+              <CardContent className="pt-5">
+                {payslips.length === 0 ? (
+                  <EmptyState message="No payslips yet." />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Period</TableHead>
+                        <TableHead className="text-right">Basic</TableHead>
+                        <TableHead className="text-right">Allowances</TableHead>
+                        <TableHead className="text-right">Deductions</TableHead>
+                        <TableHead className="text-right">Net pay</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {payslips.map((p) => (
+                        <TableRow key={p.id}>
+                          <TableCell>{p.period?.periodLabel ?? "—"}</TableCell>
+                          <TableCell className="text-right">{money(p.basic)}</TableCell>
+                          <TableCell className="text-right">{money(p.allowances)}</TableCell>
+                          <TableCell className="text-right">{money(p.deductions)}</TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {money(p.netPay)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="leave">
-            <Card className="mt-3"><CardContent className="pt-5">
-              {leave.length === 0 ? <EmptyState message="No leave requests." /> : (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-                  <TableBody>{leave.map((l) => (
-                    <TableRow key={l.id}>
-                      <TableCell>{l.leaveType}</TableCell>
-                      <TableCell>{l.startDate}</TableCell>
-                      <TableCell>{l.endDate}</TableCell>
-                      <TableCell><Badge variant={l.status === "APPROVED" ? "default" : l.status === "REJECTED" ? "destructive" : "secondary"}>{l.status}</Badge></TableCell>
-                    </TableRow>
-                  ))}</TableBody>
-                </Table>
-              )}
-            </CardContent></Card>
+            <Card className="mt-3">
+              <CardContent className="pt-5">
+                {leave.length === 0 ? (
+                  <EmptyState message="No leave requests." />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Type</TableHead>
+                        <TableHead>From</TableHead>
+                        <TableHead>To</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {leave.map((l) => (
+                        <TableRow key={l.id}>
+                          <TableCell>{l.leaveType}</TableCell>
+                          <TableCell>{l.startDate}</TableCell>
+                          <TableCell>{l.endDate}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                l.status === "APPROVED"
+                                  ? "default"
+                                  : l.status === "REJECTED"
+                                    ? "destructive"
+                                    : "secondary"
+                              }
+                            >
+                              {l.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

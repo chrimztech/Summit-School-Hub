@@ -56,7 +56,10 @@ const CATEGORIES = [
   "Other",
 ];
 
-const EXPENSE_FILTERS = [{ value: "ALL", label: "All expenses" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))];
+const EXPENSE_FILTERS = [
+  { value: "ALL", label: "All expenses" },
+  ...CATEGORIES.map((c) => ({ value: c, label: c })),
+];
 
 const INCOME_FILTERS = [
   { value: "ALL", label: "All payments" },
@@ -85,7 +88,7 @@ function AccountsPage() {
   return (
     <>
       <PageHeader title="Accounts" description="Income, expenses and financial summary" />
-      <div className="p-6 space-y-6">
+      <div className="workspace-page p-6 space-y-6">
         <Summary />
         <Tabs defaultValue="expenses">
           <TabsList className="no-print">
@@ -189,8 +192,7 @@ function Expenses() {
       const s = search.toLowerCase().trim();
       if (!s) return true;
       return (
-        (e.payee ?? "").toLowerCase().includes(s) ||
-        (e.description ?? "").toLowerCase().includes(s)
+        (e.payee ?? "").toLowerCase().includes(s) || (e.description ?? "").toLowerCase().includes(s)
       );
     })
     .sort((a, b) => b.spentOn.localeCompare(a.spentOn));
@@ -199,9 +201,7 @@ function Expenses() {
   const breakdown = EXPENSE_FILTERS.filter((f) => f.value !== "ALL")
     .map((f) => ({
       ...f,
-      total: data
-        .filter((e) => e.category === f.value)
-        .reduce((a, r) => a + Number(r.amount), 0),
+      total: data.filter((e) => e.category === f.value).reduce((a, r) => a + Number(r.amount), 0),
     }))
     .filter((f) => f.total > 0);
 
@@ -272,11 +272,13 @@ function Expenses() {
         <ExportActions onDownload={exportCsv} />
       </div>
 
-      <div className="no-print flex flex-wrap items-end gap-3">
+      <div className="workspace-toolbar no-print flex flex-wrap items-end gap-3">
         <div>
-          <Label className="text-sm">Method</Label>
+          <Label htmlFor="field-accounts-276" className="text-sm">
+            Method
+          </Label>
           <Select value={method} onValueChange={setMethod}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="field-accounts-276" className="w-44">
               <SelectValue placeholder="All methods" />
             </SelectTrigger>
             <SelectContent>
@@ -290,8 +292,11 @@ function Expenses() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">From</Label>
+          <Label htmlFor="field-accounts-292" className="text-sm">
+            From
+          </Label>
           <Input
+            id="field-accounts-292"
             type="date"
             className="w-40"
             value={fromDate}
@@ -299,8 +304,11 @@ function Expenses() {
           />
         </div>
         <div>
-          <Label className="text-sm">To</Label>
+          <Label htmlFor="field-accounts-301" className="text-sm">
+            To
+          </Label>
           <Input
+            id="field-accounts-301"
             type="date"
             className="w-40"
             value={toDate}
@@ -308,8 +316,11 @@ function Expenses() {
           />
         </div>
         <div>
-          <Label className="text-sm">Payee / description</Label>
+          <Label htmlFor="field-accounts-310" className="text-sm">
+            Payee / description
+          </Label>
           <Input
+            id="field-accounts-310"
             className="w-56"
             placeholder="Search…"
             value={search}
@@ -457,16 +468,18 @@ function ExpenseForm({ onSubmit, initial }: any) {
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Date</Label>
+            <Label htmlFor="field-accounts-459">Date</Label>
             <Input
+              id="field-accounts-459"
               type="date"
               value={f.spentOn}
               onChange={(e) => setF({ ...f, spentOn: e.target.value })}
             />
           </div>
           <div>
-            <Label>Amount</Label>
+            <Label htmlFor="field-accounts-467">Amount</Label>
             <Input
+              id="field-accounts-467"
               type="number"
               step="0.01"
               value={f.amount}
@@ -476,9 +489,9 @@ function ExpenseForm({ onSubmit, initial }: any) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Category</Label>
+            <Label htmlFor="field-accounts-478">Category</Label>
             <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-accounts-478">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -491,9 +504,9 @@ function ExpenseForm({ onSubmit, initial }: any) {
             </Select>
           </div>
           <div>
-            <Label>Method</Label>
+            <Label htmlFor="field-accounts-493">Method</Label>
             <Select value={f.paymentMethod} onValueChange={(v) => setF({ ...f, paymentMethod: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-accounts-493">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -508,17 +521,26 @@ function ExpenseForm({ onSubmit, initial }: any) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Payee</Label>
-            <Input value={f.payee} onChange={(e) => setF({ ...f, payee: e.target.value })} />
+            <Label htmlFor="field-accounts-510">Payee</Label>
+            <Input
+              id="field-accounts-510"
+              value={f.payee}
+              onChange={(e) => setF({ ...f, payee: e.target.value })}
+            />
           </div>
           <div>
-            <Label>Ref no.</Label>
-            <Input value={f.refNo} onChange={(e) => setF({ ...f, refNo: e.target.value })} />
+            <Label htmlFor="field-accounts-514">Ref no.</Label>
+            <Input
+              id="field-accounts-514"
+              value={f.refNo}
+              onChange={(e) => setF({ ...f, refNo: e.target.value })}
+            />
           </div>
         </div>
         <div>
-          <Label>Description</Label>
+          <Label htmlFor="field-accounts-519">Description</Label>
           <Textarea
+            id="field-accounts-519"
             value={f.description}
             onChange={(e) => setF({ ...f, description: e.target.value })}
           />
@@ -688,9 +710,11 @@ function Income() {
 
       <div className="no-print flex flex-wrap items-end gap-3">
         <div>
-          <Label className="text-sm">Class</Label>
+          <Label htmlFor="field-accounts-690" className="text-sm">
+            Class
+          </Label>
           <Select value={classId} onValueChange={setClassId}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="field-accounts-690" className="w-44">
               <SelectValue placeholder="All classes" />
             </SelectTrigger>
             <SelectContent>
@@ -705,9 +729,11 @@ function Income() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Term</Label>
+          <Label htmlFor="field-accounts-707" className="text-sm">
+            Term
+          </Label>
           <Select value={termId} onValueChange={setTermId}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger id="field-accounts-707" className="w-48">
               <SelectValue placeholder="All terms" />
             </SelectTrigger>
             <SelectContent>
@@ -722,9 +748,11 @@ function Income() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Pupil</Label>
+          <Label htmlFor="field-accounts-724" className="text-sm">
+            Pupil
+          </Label>
           <Select value={pupilId} onValueChange={setPupilId}>
-            <SelectTrigger className="w-56">
+            <SelectTrigger id="field-accounts-724" className="w-56">
               <SelectValue placeholder="All pupils" />
             </SelectTrigger>
             <SelectContent>

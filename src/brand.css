@@ -1,0 +1,20 @@
+/* Shared academy colours. Public pages keep these colours in either workspace theme. */
+:root {
+  --school-forest: #173f35;
+  --school-forest-hover: #285849;
+  --school-forest-deep: #102d26;
+  --school-forest-soft: #365d4b;
+  --school-ivory: #faf8f2;
+  --school-white: #fffefa;
+  --school-sage: #e9edde;
+  --school-sage-deep: #4b6544;
+  --school-text: #173f35;
+  --school-text-muted: #465447;
+  --school-text-on-dark: #edf2e5;
+  --school-text-soft-on-dark: #d7e3cb;
+  --school-gold: #e2bc72;
+  --school-gold-hover: #efce92;
+  --school-gold-ink: #765821;
+  --school-line: #cfd6c4;
+  --school-error: #a52e24;
+}

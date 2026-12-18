@@ -33,6 +33,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
+  // Roles/permissions are cached from login, so after an admin edits someone's roles (or a
+  // role's permissions) that user kept the old sidebar until they signed in again. Re-read
+  // them from the server on load and whenever the tab regains focus; a 401 means the session
+  // is gone (expired token, deleted account) so sign out instead of showing a broken app.
+  useEffect(() => {
+    const refresh = async () => {
+      if (!getStoredUser()) return;
+      try {
+        const me = await api.auth.me();
+        setToken(me.token);
+        setUser((prev) => {
+          if (!prev) return prev;
+          const updated: AuthUser = {
+            ...prev,
+            fullName: me.fullName,
+            roles: me.roles,
+            permissions: me.permissions ?? [],
+            token: me.token,
+            mustChangePassword: me.mustChangePassword ?? false,
+          };
+          setStoredUser(updated);
+          return updated;
+        });
+      } catch (e) {
+        if ((e as { status?: number }).status === 401) {
+          clearToken();
+          setUser(null);
+        }
+      }
+    };
+    refresh();
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   const login = useCallback(async (identifier: string, password: string) => {
     const res = await api.auth.login(identifier, password);
     const authUser: AuthUser = {
@@ -96,6 +132,12 @@ export const TEACHING_ROLES = ["SUPER_ADMIN", "HEAD_TEACHER", "DEPUTY_HEAD", "AD
 
 export function hasAny(roles: string[], needed: string[]) {
   return roles.some((r) => needed.includes(r));
+}
+
+// Mirrors the backend's ClassScopeService: TEACHER and CLASS_TEACHER (without an admin-tier
+// role) are limited to the classes they teach, so pages must offer only "my classes" to them.
+export function isClassScopedTeacher(roles: string[]) {
+  return hasAny(roles, ["TEACHER", "CLASS_TEACHER"]) && !hasAny(roles, ADMIN_ROLES);
 }
 
 // Checks the user's actual granted permissions (resolved server-side at login from their

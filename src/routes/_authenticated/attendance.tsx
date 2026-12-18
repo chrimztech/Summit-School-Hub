@@ -5,12 +5,25 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { useAuth, hasAny, ADMIN_ROLES } from "@/lib/auth";
+import { useAuth, hasAny, ADMIN_ROLES, isClassScopedTeacher } from "@/lib/auth";
 import { useAcademicYear } from "@/lib/academicYear";
 import { PrintOverlay, DocHeader, useSchool } from "@/components/PrintableDoc";
 import { ClipboardList, Printer } from "lucide-react";
@@ -28,7 +41,13 @@ const STATUS_COLORS: Record<string, string> = {
   SICK: "secondary",
   EXCUSED: "outline",
 };
-const STATUS_LETTER: Record<string, string> = { PRESENT: "P", ABSENT: "A", LATE: "L", SICK: "S", EXCUSED: "E" };
+const STATUS_LETTER: Record<string, string> = {
+  PRESENT: "P",
+  ABSENT: "A",
+  LATE: "L",
+  SICK: "S",
+  EXCUSED: "E",
+};
 const STATUS_CELL_CLASS: Record<string, string> = {
   PRESENT: "bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400",
   ABSENT: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-400",
@@ -40,7 +59,7 @@ const STATUS_CELL_CLASS: Record<string, string> = {
 function useClassOptions() {
   const { roles } = useAuth();
   const isAdmin = hasAny(roles, ADMIN_ROLES);
-  const isTeacher = roles.includes("TEACHER") && !isAdmin;
+  const isTeacher = isClassScopedTeacher(roles);
   const { data: myClasses = [] } = useQuery({
     queryKey: ["my-classes"],
     enabled: isTeacher,
@@ -58,15 +77,25 @@ function useClassOptions() {
 function Attendance() {
   return (
     <>
-      <PageHeader title="Attendance" description="Mark daily attendance or review the attendance register." />
-      <div className="p-6">
+      <PageHeader
+        title="Attendance"
+        description="Mark daily attendance or review the attendance register."
+      />
+      <div className="workspace-page p-6">
         <Tabs defaultValue="daily">
           <TabsList className="mb-5">
             <TabsTrigger value="daily">Daily entry</TabsTrigger>
-            <TabsTrigger value="register"><ClipboardList className="h-3.5 w-3.5 mr-1.5" />Register</TabsTrigger>
+            <TabsTrigger value="register">
+              <ClipboardList className="h-3.5 w-3.5 mr-1.5" />
+              Register
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="daily"><DailyAttendanceTab /></TabsContent>
-          <TabsContent value="register"><AttendanceRegisterTab /></TabsContent>
+          <TabsContent value="daily">
+            <DailyAttendanceTab />
+          </TabsContent>
+          <TabsContent value="register">
+            <AttendanceRegisterTab />
+          </TabsContent>
         </Tabs>
       </div>
     </>
@@ -102,15 +131,19 @@ function DailyAttendanceTab() {
   const [local, setLocal] = useState<Record<string, string>>({});
   const get = (id: string) => local[id] ?? map.get(id) ?? "PRESENT";
 
-  const counts = STATUSES.reduce((acc, s) => {
-    acc[s] = pupils.filter((p) => get(p.id) === s).length;
-    return acc;
-  }, {} as Record<string, number>);
+  const counts = STATUSES.reduce(
+    (acc, s) => {
+      acc[s] = pupils.filter((p) => get(p.id) === s).length;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
 
   const save = useMutation({
-    mutationFn: () => api.attendance.bulkCreate(
-      pupils.map((p) => ({ pupilId: p.id, classId, date, status: get(p.id) }))
-    ),
+    mutationFn: () =>
+      api.attendance.bulkCreate(
+        pupils.map((p) => ({ pupilId: p.id, classId, date, status: get(p.id) })),
+      ),
     onSuccess: () => {
       toast.success(`Attendance saved — ${pupils.length} pupils recorded`);
       qc.invalidateQueries({ queryKey: ["att"] });
@@ -123,37 +156,74 @@ function DailyAttendanceTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3 items-end">
+      <div className="workspace-toolbar flex flex-wrap gap-3 items-end">
         {isTeacher && classes.length <= 1 ? (
           <div>
             <label className="text-sm text-muted-foreground">Your class</label>
             <div className="h-9 flex items-center px-3 rounded-md border bg-muted text-sm font-medium">
-              {selectedClass ? `${selectedClass.name}${selectedClass.stream ? " " + selectedClass.stream : ""}` : "No class assigned"}
+              {selectedClass
+                ? `${selectedClass.name}${selectedClass.stream ? " " + selectedClass.stream : ""}`
+                : "No class assigned"}
             </div>
           </div>
         ) : (
           <div>
-            <label className="text-sm">Class</label>
-            <Select value={classId} onValueChange={(v) => { setClassId(v); setLocal({}); }}>
-              <SelectTrigger className="w-56"><SelectValue placeholder="Select class" /></SelectTrigger>
-              <SelectContent>{classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{c.stream ? " " + c.stream : ""}</SelectItem>)}</SelectContent>
+            <label htmlFor="field-attendance-135" className="text-sm">
+              Class
+            </label>
+            <Select
+              value={classId}
+              onValueChange={(v) => {
+                setClassId(v);
+                setLocal({});
+              }}
+            >
+              <SelectTrigger id="field-attendance-135" className="w-56">
+                <SelectValue placeholder="Select class" />
+              </SelectTrigger>
+              <SelectContent>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                    {c.stream ? " " + c.stream : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
         )}
         <div>
-          <label className="text-sm">Date</label>
-          <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setLocal({}); }} />
+          <label htmlFor="field-attendance-143" className="text-sm">
+            Date
+          </label>
+          <Input
+            id="field-attendance-143"
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setLocal({});
+            }}
+          />
         </div>
         <Button
           variant="outline"
-          onClick={() => { const next: Record<string, string> = {}; pupils.forEach((p) => (next[p.id] = "PRESENT")); setLocal(next); }}
+          onClick={() => {
+            const next: Record<string, string> = {};
+            pupils.forEach((p) => (next[p.id] = "PRESENT"));
+            setLocal(next);
+          }}
           disabled={!classId || pupils.length === 0 || viewingHistory}
         >
           Mark all present
         </Button>
         <Button
           variant="outline"
-          onClick={() => { const next: Record<string, string> = {}; pupils.forEach((p) => (next[p.id] = "ABSENT")); setLocal(next); }}
+          onClick={() => {
+            const next: Record<string, string> = {};
+            pupils.forEach((p) => (next[p.id] = "ABSENT"));
+            setLocal(next);
+          }}
           disabled={!classId || pupils.length === 0 || viewingHistory}
         >
           Mark all absent
@@ -168,18 +238,24 @@ function DailyAttendanceTab() {
 
       {viewingHistory && (
         <p className="text-sm text-muted-foreground">
-          Viewing the {years.find((y) => y.id === yearFilter)?.name ?? "selected"} roster — read-only. Switch to the current year to mark attendance.
+          Viewing the {years.find((y) => y.id === yearFilter)?.name ?? "selected"} roster —
+          read-only. Switch to the current year to mark attendance.
         </p>
       )}
 
       {classId && pupils.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {STATUSES.map((s) => counts[s] > 0 && (
-            <Badge key={s} variant={STATUS_COLORS[s] as any} className="text-xs">
-              {s.charAt(0) + s.slice(1).toLowerCase()}: {counts[s]}
-            </Badge>
-          ))}
-          <span className="text-xs text-muted-foreground self-center ml-1">Total: {pupils.length}</span>
+          {STATUSES.map(
+            (s) =>
+              counts[s] > 0 && (
+                <Badge key={s} variant={STATUS_COLORS[s] as any} className="text-xs">
+                  {s.charAt(0) + s.slice(1).toLowerCase()}: {counts[s]}
+                </Badge>
+              ),
+          )}
+          <span className="text-xs text-muted-foreground self-center ml-1">
+            Total: {pupils.length}
+          </span>
         </div>
       )}
 
@@ -195,27 +271,43 @@ function DailyAttendanceTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pupils.length === 0
-                ? <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">No pupils in this class.</TableCell></TableRow>
-                : pupils.map((p, idx) => (
-                  <TableRow key={p.id} className={get(p.id) === "ABSENT" ? "bg-red-50/40 dark:bg-red-950/10" : undefined}>
+              {pupils.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                    No pupils in this class.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pupils.map((p, idx) => (
+                  <TableRow
+                    key={p.id}
+                    className={
+                      get(p.id) === "ABSENT" ? "bg-red-50/40 dark:bg-red-950/10" : undefined
+                    }
+                  >
                     <TableCell className="text-muted-foreground text-xs">{idx + 1}</TableCell>
                     <TableCell className="font-mono text-xs">{p.admissionNo}</TableCell>
                     <TableCell className="font-medium">{p.fullName}</TableCell>
                     <TableCell>
-                      <Select value={get(p.id)} onValueChange={(v) => setLocal({ ...local, [p.id]: v })}>
+                      <Select
+                        value={get(p.id)}
+                        onValueChange={(v) => setLocal({ ...local, [p.id]: v })}
+                      >
                         <SelectTrigger className="w-36 h-8">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {STATUSES.map((s) => (
-                            <SelectItem key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</SelectItem>
+                            <SelectItem key={s} value={s}>
+                              {s.charAt(0) + s.slice(1).toLowerCase()}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </TableCell>
                   </TableRow>
-                ))}
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -223,7 +315,8 @@ function DailyAttendanceTab() {
 
       {isTeacher && classes.length === 0 && (
         <div className="rounded-lg border bg-muted/40 p-8 text-center text-sm text-muted-foreground">
-          No class has been assigned to you yet. Ask an administrator to assign you as a class teacher.
+          No class has been assigned to you yet. Ask an administrator to assign you as a class
+          teacher.
         </div>
       )}
     </div>
@@ -308,44 +401,76 @@ function AttendanceRegisterTab() {
     return m;
   }, [records]);
 
-  const rows = useMemo(() => pupils.map((p) => {
-    const dateMap = byPupilDate.get(p.id) ?? new Map<string, string>();
-    const counts = STATUSES.reduce((acc, s) => {
-      acc[s] = days.filter((d) => dateMap.get(d) === s).length;
-      return acc;
-    }, {} as Record<string, number>);
-    const marked = days.filter((d) => dateMap.has(d)).length;
-    const pct = marked > 0 ? Math.round((counts.PRESENT / marked) * 100) : 0;
-    return { pupil: p, dateMap, counts, marked, pct };
-  }), [pupils, byPupilDate, days]);
+  const rows = useMemo(
+    () =>
+      pupils.map((p) => {
+        const dateMap = byPupilDate.get(p.id) ?? new Map<string, string>();
+        const counts = STATUSES.reduce(
+          (acc, s) => {
+            acc[s] = days.filter((d) => dateMap.get(d) === s).length;
+            return acc;
+          },
+          {} as Record<string, number>,
+        );
+        const marked = days.filter((d) => dateMap.has(d)).length;
+        const pct = marked > 0 ? Math.round((counts.PRESENT / marked) * 100) : 0;
+        return { pupil: p, dateMap, counts, marked, pct };
+      }),
+    [pupils, byPupilDate, days],
+  );
 
   const selectedClass = classes.find((c) => c.id === classId);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3 items-end">
+      <div className="workspace-toolbar flex flex-wrap gap-3 items-end">
         {isTeacher && classes.length <= 1 ? (
           <div>
             <label className="text-sm text-muted-foreground">Your class</label>
             <div className="h-9 flex items-center px-3 rounded-md border bg-muted text-sm font-medium">
-              {selectedClass ? `${selectedClass.name}${selectedClass.stream ? " " + selectedClass.stream : ""}` : "No class assigned"}
+              {selectedClass
+                ? `${selectedClass.name}${selectedClass.stream ? " " + selectedClass.stream : ""}`
+                : "No class assigned"}
             </div>
           </div>
         ) : (
           <div>
-            <label className="text-sm">Class</label>
+            <label htmlFor="field-attendance-335" className="text-sm">
+              Class
+            </label>
             <Select value={classId} onValueChange={setClassId}>
-              <SelectTrigger className="w-56"><SelectValue placeholder="Select class" /></SelectTrigger>
-              <SelectContent>{classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{c.stream ? " " + c.stream : ""}</SelectItem>)}</SelectContent>
+              <SelectTrigger id="field-attendance-335" className="w-56">
+                <SelectValue placeholder="Select class" />
+              </SelectTrigger>
+              <SelectContent>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                    {c.stream ? " " + c.stream : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
         )}
         <div>
-          <label className="text-sm">Month</label>
-          <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+          <label htmlFor="field-attendance-343" className="text-sm">
+            Month
+          </label>
+          <Input
+            id="field-attendance-343"
+            type="month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+          />
         </div>
-        <Button variant="outline" onClick={() => setPrintOpen(true)} disabled={!classId || pupils.length === 0}>
-          <Printer className="h-4 w-4 mr-1.5" />Print register
+        <Button
+          variant="outline"
+          onClick={() => setPrintOpen(true)}
+          disabled={!classId || pupils.length === 0}
+        >
+          <Printer className="h-4 w-4 mr-1.5" />
+          Print register
         </Button>
       </div>
 
@@ -357,24 +482,40 @@ function AttendanceRegisterTab() {
                 <TableHead className="sticky left-0 bg-card w-12">#</TableHead>
                 <TableHead className="sticky left-12 bg-card min-w-[160px]">Pupil</TableHead>
                 {days.map((d) => (
-                  <TableHead key={d} className="text-center w-8 px-1 text-xs">{d.slice(8, 10)}</TableHead>
+                  <TableHead key={d} className="text-center w-8 px-1 text-xs">
+                    {d.slice(8, 10)}
+                  </TableHead>
                 ))}
                 <TableHead className="text-center px-2">Present %</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0
-                ? <TableRow><TableCell colSpan={days.length + 3} className="text-center text-muted-foreground py-8">No pupils in this class.</TableCell></TableRow>
-                : rows.map((r, idx) => (
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={days.length + 3}
+                    className="text-center text-muted-foreground py-8"
+                  >
+                    No pupils in this class.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                rows.map((r, idx) => (
                   <TableRow key={r.pupil.id}>
-                    <TableCell className="sticky left-0 bg-card text-muted-foreground text-xs">{idx + 1}</TableCell>
-                    <TableCell className="sticky left-12 bg-card font-medium text-sm">{r.pupil.fullName}</TableCell>
+                    <TableCell className="sticky left-0 bg-card text-muted-foreground text-xs">
+                      {idx + 1}
+                    </TableCell>
+                    <TableCell className="sticky left-12 bg-card font-medium text-sm">
+                      {r.pupil.fullName}
+                    </TableCell>
                     {days.map((d) => {
                       const s = r.dateMap.get(d);
                       return (
                         <TableCell key={d} className="text-center p-1">
                           {s ? (
-                            <span className={`inline-flex items-center justify-center h-6 w-6 rounded text-[10px] font-semibold ${STATUS_CELL_CLASS[s]}`}>
+                            <span
+                              className={`inline-flex items-center justify-center h-6 w-6 rounded text-[10px] font-semibold ${STATUS_CELL_CLASS[s]}`}
+                            >
                               {STATUS_LETTER[s]}
                             </span>
                           ) : (
@@ -383,9 +524,12 @@ function AttendanceRegisterTab() {
                         </TableCell>
                       );
                     })}
-                    <TableCell className="text-center text-sm font-medium">{r.marked > 0 ? `${r.pct}%` : "—"}</TableCell>
+                    <TableCell className="text-center text-sm font-medium">
+                      {r.marked > 0 ? `${r.pct}%` : "—"}
+                    </TableCell>
                   </TableRow>
-                ))}
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -393,13 +537,20 @@ function AttendanceRegisterTab() {
 
       {isTeacher && classes.length === 0 && (
         <div className="rounded-lg border bg-muted/40 p-8 text-center text-sm text-muted-foreground">
-          No class has been assigned to you yet. Ask an administrator to assign you as a class teacher.
+          No class has been assigned to you yet. Ask an administrator to assign you as a class
+          teacher.
         </div>
       )}
 
       {printOpen && (
         <PrintOverlay onClose={() => setPrintOpen(false)}>
-          <AttendanceRegisterPrint school={school} schoolClass={selectedClass} month={month} days={days} rows={rows} />
+          <AttendanceRegisterPrint
+            school={school}
+            schoolClass={selectedClass}
+            month={month}
+            days={days}
+            rows={rows}
+          />
         </PrintOverlay>
       )}
     </div>
@@ -407,12 +558,23 @@ function AttendanceRegisterTab() {
 }
 
 function AttendanceRegisterPrint({ school, schoolClass, month, days, rows }: any) {
-  const monthLabel = new Date(month + "-01T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const monthLabel = new Date(month + "-01T00:00:00").toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+  });
   return (
     <div className="p-8 bg-white text-black" style={{ minWidth: 900 }}>
-      <DocHeader school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }} title="Attendance Register" />
+      <DocHeader
+        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        title="Attendance Register"
+      />
       <p className="text-sm mb-4">
-        Class: <span className="font-medium">{schoolClass ? `${schoolClass.name}${schoolClass.stream ? " " + schoolClass.stream : ""}` : "—"}</span>
+        Class:{" "}
+        <span className="font-medium">
+          {schoolClass
+            ? `${schoolClass.name}${schoolClass.stream ? " " + schoolClass.stream : ""}`
+            : "—"}
+        </span>
         {"   "}Month: <span className="font-medium">{monthLabel}</span>
       </p>
       <table className="w-full border-collapse text-[10px]">
@@ -421,7 +583,9 @@ function AttendanceRegisterPrint({ school, schoolClass, month, days, rows }: any
             <th className="border border-gray-300 p-1 w-6">#</th>
             <th className="border border-gray-300 p-1 text-left min-w-[130px]">Pupil</th>
             {days.map((d: string) => (
-              <th key={d} className="border border-gray-300 p-1 w-5">{d.slice(8, 10)}</th>
+              <th key={d} className="border border-gray-300 p-1 w-5">
+                {d.slice(8, 10)}
+              </th>
             ))}
             <th className="border border-gray-300 p-1 w-10">%</th>
           </tr>
@@ -432,17 +596,27 @@ function AttendanceRegisterPrint({ school, schoolClass, month, days, rows }: any
               <td className="border border-gray-300 p-1 text-center">{idx + 1}</td>
               <td className="border border-gray-300 p-1">{r.pupil.fullName}</td>
               {days.map((d: string) => (
-                <td key={d} className="border border-gray-300 p-1 text-center">{STATUS_LETTER[r.dateMap.get(d)] ?? ""}</td>
+                <td key={d} className="border border-gray-300 p-1 text-center">
+                  {STATUS_LETTER[r.dateMap.get(d)] ?? ""}
+                </td>
               ))}
-              <td className="border border-gray-300 p-1 text-center">{r.marked > 0 ? `${r.pct}%` : ""}</td>
+              <td className="border border-gray-300 p-1 text-center">
+                {r.marked > 0 ? `${r.pct}%` : ""}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-[10px] text-gray-500 mt-3">P = Present, A = Absent, L = Late, S = Sick, E = Excused</p>
+      <p className="text-[10px] text-gray-500 mt-3">
+        P = Present, A = Absent, L = Late, S = Sick, E = Excused
+      </p>
       <div className="grid grid-cols-2 gap-16 mt-10">
-        <div className="border-t border-black pt-2"><p className="text-xs">Class Teacher signature</p></div>
-        <div className="border-t border-black pt-2"><p className="text-xs">Head Teacher signature</p></div>
+        <div className="border-t border-black pt-2">
+          <p className="text-xs">Class Teacher signature</p>
+        </div>
+        <div className="border-t border-black pt-2">
+          <p className="text-xs">Head Teacher signature</p>
+        </div>
       </div>
     </div>
   );

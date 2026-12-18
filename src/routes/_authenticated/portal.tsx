@@ -159,7 +159,7 @@ function ParentPortal() {
     return (
       <>
         <PageHeader title="Parent portal" />
-        <div className="p-6">
+        <div className="workspace-page p-6">
           <p className="text-muted-foreground">Loading…</p>
         </div>
       </>
@@ -170,7 +170,7 @@ function ParentPortal() {
     return (
       <>
         <PageHeader title="Parent portal" />
-        <div className="p-6">
+        <div className="workspace-page p-6">
           <Card>
             <CardContent className="p-10 text-center space-y-2">
               <p className="font-display text-2xl">Welcome</p>
@@ -192,7 +192,7 @@ function ParentPortal() {
         title={`Welcome, ${guardian.fullName}`}
         description="Your children's school activity at a glance"
       />
-      <div className="p-6 space-y-6">
+      <div className="workspace-page p-6 space-y-6">
         {/* Stats */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard icon={GraduationCap} label="My children" value={pupils.length} />
@@ -432,7 +432,9 @@ function ParentPortal() {
                               <CardContent className="space-y-2 text-sm">
                                 <div className="text-muted-foreground">
                                   {h.subject?.name ?? ""}
-                                  {h.dueDate ? `${h.subject?.name ? " · " : ""}due ${h.dueDate}` : ""}
+                                  {h.dueDate
+                                    ? `${h.subject?.name ? " · " : ""}due ${h.dueDate}`
+                                    : ""}
                                 </div>
                                 {h.description && (
                                   <p className="whitespace-pre-wrap">{h.description}</p>
@@ -455,10 +457,13 @@ function ParentPortal() {
             {childBalances.length > 0 && (
               <Card className="mt-3 border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20">
                 <CardContent className="py-4 space-y-1.5">
-                  <p className="text-sm font-semibold">Balance brought forward from previous years</p>
+                  <p className="text-sm font-semibold">
+                    Balance brought forward from previous years
+                  </p>
                   {childBalances.map(({ pupil, balance }) => (
                     <p key={pupil.id} className="text-sm text-muted-foreground">
-                      {pupil.fullName}: <span className="font-semibold text-foreground">{money(balance)}</span> still
+                      {pupil.fullName}:{" "}
+                      <span className="font-semibold text-foreground">{money(balance)}</span> still
                       owed from before {currentYear?.name} — see the invoice below to pay it.
                     </p>
                   ))}
@@ -676,7 +681,7 @@ function PerformanceTab({ pupils }: { pupils: any[] }) {
           <CardTitle className="text-base flex items-center gap-2">
             <TrendingUp className="h-4 w-4" /> Performance & report cards
           </CardTitle>
-          <div className="flex flex-wrap gap-2 ml-auto">
+          <div className="workspace-toolbar flex flex-wrap gap-2 ml-auto">
             <Select
               value={selectedPupilId}
               onValueChange={(value) => {

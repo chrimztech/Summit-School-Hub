@@ -101,7 +101,7 @@ function PupilDetail() {
           </Button>
         }
       />
-      <div className="p-6 space-y-6">
+      <div className="workspace-page p-6 space-y-6">
         <ProfileHeader
           photoUrl={pupil.photoUrl}
           name={pupil.fullName}
@@ -413,10 +413,14 @@ function PupilDetail() {
                         <TableRow key={rec.id}>
                           <TableCell>{rec.promotedOn}</TableCell>
                           <TableCell>{rec.fromClassName}</TableCell>
-                          <TableCell><ArrowRight className="h-4 w-4 text-muted-foreground" /></TableCell>
+                          <TableCell>
+                            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                          </TableCell>
                           <TableCell className="font-medium">{rec.toClassName}</TableCell>
                           <TableCell>{rec.academicYearName ?? "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">{rec.notes ?? "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {rec.notes ?? "—"}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

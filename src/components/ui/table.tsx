@@ -1,10 +1,16 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { FolderSearch, LoaderCircle } from "lucide-react";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
+    <div
+      className="workspace-table relative w-full overflow-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="Scrollable records table"
+    >
       <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   ),
@@ -44,7 +50,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        "border-b border-border/65 transition-colors hover:bg-accent/35 data-[state=selected]:bg-accent/50",
+        "border-b border-border/50 transition-colors hover:bg-accent/35 focus-within:bg-accent/25 data-[state=selected]:bg-accent/50",
         className,
       )}
       {...props}
@@ -60,7 +66,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-11 px-3 text-left align-middle text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      "h-12 px-4 text-left align-middle text-xs font-semibold tracking-[0.01em] text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className,
     )}
     {...props}
@@ -71,15 +77,38 @@ TableHead.displayName = "TableHead";
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <td
     ref={ref}
     className={cn(
-      "px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      "px-4 py-3.5 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className,
     )}
     {...props}
-  />
+  >
+    {props.colSpan &&
+    typeof children === "string" &&
+    /^(No\b|Nothing\b|There are no\b)/i.test(children.trim()) ? (
+      <div className="table-empty-state">
+        <span className="table-empty-icon">
+          <FolderSearch className="h-6 w-6" strokeWidth={1.5} />
+        </span>
+        <p>{children}</p>
+        <span>
+          {/found/i.test(children)
+            ? "Try a different search or adjust your filters."
+            : "Records will appear here when they’re available."}
+        </span>
+      </div>
+    ) : props.colSpan && typeof children === "string" && /^Loading/i.test(children.trim()) ? (
+      <div className="table-loading-state" role="status">
+        <LoaderCircle className="h-5 w-5 animate-spin" />
+        {children}
+      </div>
+    ) : (
+      children
+    )}
+  </td>
 ));
 TableCell.displayName = "TableCell";
 

@@ -6,7 +6,36 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// Existing forms use "" for an explicit "All" or "None" option. Radix reserves
+// that value for its placeholder, so translate it only when that option exists.
+const EMPTY_SELECT_VALUE = "__summit_empty_option__";
+function hasEmptyOption(children: React.ReactNode): boolean {
+  return React.Children.toArray(children).some(
+    (child) =>
+      React.isValidElement<{ value?: string; children?: React.ReactNode }>(child) &&
+      ((child.type === SelectItem && child.props.value === "") ||
+        hasEmptyOption(child.props.children)),
+  );
+}
+function Select({
+  children,
+  value,
+  defaultValue,
+  onValueChange,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const hasEmpty = hasEmptyOption(children);
+  return (
+    <SelectPrimitive.Root
+      {...props}
+      value={hasEmpty && value === "" ? EMPTY_SELECT_VALUE : value}
+      defaultValue={hasEmpty && defaultValue === "" ? EMPTY_SELECT_VALUE : defaultValue}
+      onValueChange={(next) => onValueChange?.(next === EMPTY_SELECT_VALUE ? "" : next)}
+    >
+      {children}
+    </SelectPrimitive.Root>
+  );
+}
 
 const SelectGroup = SelectPrimitive.Group;
 
@@ -107,7 +136,7 @@ SelectLabel.displayName = SelectPrimitive.Label.displayName;
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, value, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
@@ -115,6 +144,7 @@ const SelectItem = React.forwardRef<
       className,
     )}
     {...props}
+    value={value === "" ? EMPTY_SELECT_VALUE : value}
   >
     <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>

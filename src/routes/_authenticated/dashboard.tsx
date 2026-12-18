@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type DashboardLink } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth, hasPermission } from "@/lib/auth";
 import { useSchool } from "@/components/PrintableDoc";
 import { PageHeader } from "@/components/PageHeader";
 import { YearSwitcher } from "@/components/YearSwitcher";
@@ -20,7 +20,21 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ImageUploadField } from "@/components/ImageUploadField";
-import { ArrowUpRight, Link2, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  ClipboardCheck,
+  Users,
+  Wallet,
+  BookOpen,
+  UserSquare2,
+  Link2,
+  Megaphone,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -55,10 +69,15 @@ function parseLinks(raw?: string): DashboardLink[] {
 }
 
 function Dashboard() {
-  const { user, roles } = useAuth();
+  const { user, roles, permissions } = useAuth();
   const isSuperAdmin = roles.includes("SUPER_ADMIN");
   const { data: school } = useSchool();
-  const { data: announcements = [], isLoading } = useQuery({
+  const {
+    data: announcements = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["ann"],
     queryFn: () => api.announcements.list(),
   });
@@ -66,11 +85,57 @@ function Dashboard() {
   const firstName = (user?.fullName || user?.email || "").split(/[ @]/)[0];
   const heroImage = school?.dashboardHeroImageUrl || school?.bannerUrl;
   const links = parseLinks(school?.dashboardLinks);
+  const parentOnly = roles.length > 0 && roles.every((role) => role === "PARENT");
+  const shortcuts = parentOnly
+    ? [
+        {
+          to: "/portal",
+          label: "My children",
+          description: "Learning, attendance & fees",
+          icon: UserSquare2,
+        },
+        {
+          to: "/calendar",
+          label: "School calendar",
+          description: "Plan for the days ahead",
+          icon: CalendarDays,
+        },
+      ]
+    : [
+        {
+          to: "/pupils",
+          label: "Pupil directory",
+          description: "Find and manage pupil records",
+          icon: Users,
+          permission: "pupils:view",
+        },
+        {
+          to: "/attendance",
+          label: "Attendance",
+          description: "Review and record attendance",
+          icon: ClipboardCheck,
+          permission: "attendance:view",
+        },
+        {
+          to: "/fees",
+          label: "Fees & payments",
+          description: "Manage school fee records",
+          icon: Wallet,
+          permission: "fees:view",
+        },
+        {
+          to: "/timetable",
+          label: "Timetable",
+          description: "View the teaching schedule",
+          icon: BookOpen,
+          permission: "classes:view",
+        },
+      ].filter((item) => hasPermission(permissions, item.permission));
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title="School overview"
         description={`A clear view of ${school?.name ?? "your school"}'s activity, people and priorities.`}
         actions={
           isSuperAdmin ? (
@@ -82,14 +147,11 @@ function Dashboard() {
         }
       />
 
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:px-8 lg:pb-8">
+      <div className="workspace-page space-y-6 p-4 sm:p-6 lg:px-8 lg:pb-8">
         <YearSwitcher variant="full" />
 
         {/* Welcome hero */}
-        <div
-          className="relative overflow-hidden rounded-3xl border border-white/10 shadow-depth-lg"
-          style={{ background: "var(--gradient-hero)" }}
-        >
+        <div className="dashboard-welcome relative overflow-hidden rounded-2xl border border-white/10">
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.04]"
             style={{
@@ -98,8 +160,6 @@ function Dashboard() {
               backgroundSize: "40px 40px",
             }}
           />
-          <div className="pointer-events-none absolute top-[-30%] right-[-5%] h-64 w-64 rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-[-30%] left-[10%] h-48 w-48 rounded-full bg-brand-copper/18 blur-3xl" />
 
           <div className="relative flex flex-col gap-6 px-7 py-8 sm:flex-row sm:items-center sm:justify-between">
             {school?.logoUrl && (
@@ -110,14 +170,12 @@ function Dashboard() {
               />
             )}
             <div className="min-w-0">
-              <p className="text-white/45 text-[10.5px] uppercase tracking-[0.2em] font-semibold mb-2">
-                {TODAY_LONG}
-              </p>
-              <h2 className="text-white font-display text-[1.75rem] sm:text-[2rem] font-semibold leading-tight">
+              <p className="text-white/75 text-xs tracking-wide font-medium mb-3">{TODAY_LONG}</p>
+              <h2 className="text-white text-2xl sm:text-[1.875rem] font-semibold leading-tight tracking-tight">
                 {school?.dashboardHeroHeading ||
                   `${greeting()}${firstName ? `, ${firstName}` : ""}!`}
               </h2>
-              <p className="text-white/45 text-sm mt-1.5 leading-relaxed">
+              <p className="text-white/75 text-sm mt-2 leading-relaxed">
                 {school?.dashboardHeroSubtext ||
                   `Welcome to ${school?.name ?? "the school workspace"}.`}
               </p>
@@ -132,18 +190,46 @@ function Dashboard() {
                 </a>
               )}
             </div>
-            <div className="hidden shrink-0 border-l border-white/10 pl-8 text-right sm:block">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
-                Workspace status
-              </p>
-              <div className="mt-3 flex items-center justify-end gap-2 text-sm font-medium text-white/80">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_oklch(0.75_0.17_155/0.8)]" />
-                All systems operational
-              </div>
-              <p className="mt-1 text-xs text-white/40">Live school overview</p>
-            </div>
+            <Link
+              to="/calendar"
+              className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/20 sm:self-center"
+            >
+              <CalendarDays className="h-4 w-4" /> School calendar{" "}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
+
+        <section aria-labelledby="daily-work-title">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 id="daily-work-title" className="text-base font-bold">
+                Your daily workspace
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">The essentials, one click away.</p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {shortcuts.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="module-link group rounded-xl border border-border bg-card p-5 shadow-sm"
+              >
+                <div className="mb-5 flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/8 text-primary">
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                </div>
+                <h3 className="text-sm font-semibold">{item.label}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Optional hero photo — set via the dashboard editor (superadmin) or Settings banner */}
         {heroImage && (
@@ -181,17 +267,27 @@ function Dashboard() {
                 <div className="rounded-lg bg-orange-500/10 p-1.5">
                   <Megaphone className="h-4 w-4 text-orange-600" />
                 </div>
-                <span>Announcements</span>
+                <span className="text-base font-bold">School announcements</span>
               </CardTitle>
               <Link
                 to="/announcements"
                 className="flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
-                All <ArrowUpRight className="h-3 w-3" />
+                View all <ArrowUpRight className="h-3 w-3" />
               </Link>
             </CardHeader>
             <CardContent>
-              {isLoading ? (
+              {isError ? (
+                <div className="rounded-lg border border-border bg-muted/40 p-6 text-center">
+                  <p className="text-sm font-semibold">Announcements couldn’t be loaded</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Please try again to see the latest school updates.
+                  </p>
+                  <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              ) : isLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="flex items-start gap-3">
@@ -209,6 +305,9 @@ function Dashboard() {
                     <Megaphone className="h-5 w-5 text-muted-foreground/50" />
                   </div>
                   <p className="text-sm font-medium text-foreground/70">No announcements yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    School updates will appear here when they’re published.
+                  </p>
                 </div>
               ) : (
                 <ul className="space-y-1">
@@ -346,6 +445,8 @@ function LandingEditor({
                     />
                   </div>
                   <Button
+                    aria-label="Delete record"
+                    title="Delete record"
                     type="button"
                     size="icon"
                     variant="ghost"
@@ -363,16 +464,18 @@ function LandingEditor({
             </div>
           </div>
           <div>
-            <Label>Hero heading</Label>
+            <Label htmlFor="field-dashboard-463">Hero heading</Label>
             <Input
+              id="field-dashboard-463"
               placeholder="Leave blank for the default welcome heading"
               value={heroHeading}
               onChange={(e) => setHeroHeading(e.target.value)}
             />
           </div>
           <div>
-            <Label>Hero subtext</Label>
+            <Label htmlFor="field-dashboard-471">Hero subtext</Label>
             <Textarea
+              id="field-dashboard-471"
               rows={2}
               placeholder="Leave blank for the default subtext"
               value={heroSubtext}
@@ -380,16 +483,18 @@ function LandingEditor({
             />
           </div>
           <div className="pt-2 border-t">
-            <Label>About section title</Label>
+            <Label htmlFor="field-dashboard-480">About section title</Label>
             <Input
+              id="field-dashboard-480"
               placeholder={`Leave blank for "About <school name>"`}
               value={aboutTitle}
               onChange={(e) => setAboutTitle(e.target.value)}
             />
           </div>
           <div>
-            <Label>About section body</Label>
+            <Label htmlFor="field-dashboard-488">About section body</Label>
             <Textarea
+              id="field-dashboard-488"
               rows={4}
               placeholder="Leave blank for the default description"
               value={aboutBody}
@@ -506,16 +611,18 @@ function DashboardEditor({
             <ImageUploadField value={heroImageUrl} onChange={setHeroImageUrl} />
           </div>
           <div>
-            <Label>Heading</Label>
+            <Label htmlFor="field-dashboard-606">Heading</Label>
             <Input
+              id="field-dashboard-606"
               placeholder="Leave blank for the default greeting"
               value={heroHeading}
               onChange={(e) => setHeroHeading(e.target.value)}
             />
           </div>
           <div>
-            <Label>Subtext</Label>
+            <Label htmlFor="field-dashboard-614">Subtext</Label>
             <Textarea
+              id="field-dashboard-614"
               rows={2}
               placeholder="Leave blank for the default welcome message"
               value={heroSubtext}
@@ -524,16 +631,18 @@ function DashboardEditor({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Button label</Label>
+              <Label htmlFor="field-dashboard-624">Button label</Label>
               <Input
+                id="field-dashboard-624"
                 placeholder="e.g. Visit our website"
                 value={buttonLabel}
                 onChange={(e) => setButtonLabel(e.target.value)}
               />
             </div>
             <div>
-              <Label>Button link</Label>
+              <Label htmlFor="field-dashboard-632">Button link</Label>
               <Input
+                id="field-dashboard-632"
                 placeholder="https://…"
                 value={buttonUrl}
                 onChange={(e) => setButtonUrl(e.target.value)}
@@ -569,6 +678,8 @@ function DashboardEditor({
                     className="flex-1"
                   />
                   <Button
+                    aria-label="Delete record"
+                    title="Delete record"
                     type="button"
                     size="icon"
                     variant="ghost"

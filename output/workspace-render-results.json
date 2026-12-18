@@ -1,0 +1,212 @@
+[
+  {
+    "page": "academic-years.tsx",
+    "rendered": true,
+    "bytes": 14860
+  },
+  {
+    "page": "accounts.tsx",
+    "rendered": true,
+    "bytes": 15417
+  },
+  {
+    "page": "admissions.tsx",
+    "rendered": true,
+    "bytes": 5240
+  },
+  {
+    "page": "announcements.tsx",
+    "rendered": true,
+    "bytes": 3066
+  },
+  {
+    "page": "attendance.tsx",
+    "rendered": true,
+    "bytes": 8764
+  },
+  {
+    "page": "audit.tsx",
+    "rendered": true,
+    "bytes": 5247
+  },
+  {
+    "page": "backup.tsx",
+    "rendered": true,
+    "bytes": 10534
+  },
+  {
+    "page": "calendar.tsx",
+    "rendered": true,
+    "bytes": 3274
+  },
+  {
+    "page": "canteen.tsx",
+    "rendered": true,
+    "bytes": 11172
+  },
+  {
+    "page": "classes.tsx",
+    "rendered": true,
+    "bytes": 5715
+  },
+  {
+    "page": "communication.tsx",
+    "rendered": true,
+    "bytes": 9037
+  },
+  {
+    "page": "dashboard.tsx",
+    "rendered": true,
+    "bytes": 11351
+  },
+  {
+    "page": "discipline.tsx",
+    "rendered": true,
+    "bytes": 5064
+  },
+  {
+    "page": "documents.tsx",
+    "rendered": true,
+    "bytes": 4865
+  },
+  {
+    "page": "exams.tsx",
+    "rendered": true,
+    "bytes": 7081
+  },
+  {
+    "page": "fees.tsx",
+    "rendered": true,
+    "bytes": 18691
+  },
+  {
+    "page": "guardians.tsx",
+    "rendered": true,
+    "bytes": 14733
+  },
+  {
+    "page": "guardians_.$guardianId.tsx",
+    "rendered": true,
+    "bytes": 16056
+  },
+  {
+    "page": "health.tsx",
+    "rendered": true,
+    "bytes": 5294
+  },
+  {
+    "page": "homework.tsx",
+    "rendered": true,
+    "bytes": 11084
+  },
+  {
+    "page": "inquiries.tsx",
+    "rendered": true,
+    "bytes": 4099
+  },
+  {
+    "page": "inventory.tsx",
+    "rendered": true,
+    "bytes": 7906
+  },
+  {
+    "page": "leave.tsx",
+    "rendered": true,
+    "bytes": 5378
+  },
+  {
+    "page": "library.tsx",
+    "rendered": true,
+    "bytes": 7337
+  },
+  {
+    "page": "marks.tsx",
+    "rendered": true,
+    "bytes": 7586
+  },
+  {
+    "page": "meetings.tsx",
+    "rendered": true,
+    "bytes": 6843
+  },
+  {
+    "page": "payroll.tsx",
+    "rendered": true,
+    "bytes": 7679
+  },
+  {
+    "page": "portal.tsx",
+    "rendered": true,
+    "bytes": 2424
+  },
+  {
+    "page": "procurement.tsx",
+    "rendered": true,
+    "bytes": 7514
+  },
+  {
+    "page": "promotions.tsx",
+    "rendered": true,
+    "bytes": 13349
+  },
+  {
+    "page": "pupils.tsx",
+    "rendered": true,
+    "bytes": 19578
+  },
+  {
+    "page": "pupils_.$pupilId.tsx",
+    "rendered": true,
+    "bytes": 22497
+  },
+  {
+    "page": "report-cards.tsx",
+    "rendered": true,
+    "bytes": 9752
+  },
+  {
+    "page": "reports.tsx",
+    "rendered": true,
+    "bytes": 16702
+  },
+  {
+    "page": "settings.tsx",
+    "rendered": true,
+    "bytes": 31811
+  },
+  {
+    "page": "staff.tsx",
+    "rendered": true,
+    "bytes": 9906
+  },
+  {
+    "page": "staff_.$staffId.tsx",
+    "rendered": true,
+    "bytes": 18423
+  },
+  {
+    "page": "subjects.tsx",
+    "rendered": true,
+    "bytes": 4934
+  },
+  {
+    "page": "timetable.tsx",
+    "rendered": true,
+    "bytes": 3268
+  },
+  {
+    "page": "transport.tsx",
+    "rendered": true,
+    "bytes": 8610
+  },
+  {
+    "page": "uniform.tsx",
+    "rendered": true,
+    "bytes": 6691
+  },
+  {
+    "page": "users.tsx",
+    "rendered": true,
+    "bytes": 8249
+  }
+]

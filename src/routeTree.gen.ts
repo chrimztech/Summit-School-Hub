@@ -26,6 +26,7 @@ import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedReportCardsRouteImport } from './routes/_authenticated/report-cards'
 import { Route as AuthenticatedPupilsRouteImport } from './routes/_authenticated/pupils'
 import { Route as AuthenticatedPromotionsRouteImport } from './routes/_authenticated/promotions'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProcurementRouteImport } from './routes/_authenticated/procurement'
 import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
@@ -141,6 +142,11 @@ const AuthenticatedPupilsRoute = AuthenticatedPupilsRouteImport.update({
 const AuthenticatedPromotionsRoute = AuthenticatedPromotionsRouteImport.update({
   id: '/promotions',
   path: '/promotions',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProcurementRoute =
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/procurement': typeof AuthenticatedProcurementRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/promotions': typeof AuthenticatedPromotionsRoute
   '/pupils': typeof AuthenticatedPupilsRoute
   '/report-cards': typeof AuthenticatedReportCardsRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/procurement': typeof AuthenticatedProcurementRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/promotions': typeof AuthenticatedPromotionsRoute
   '/pupils': typeof AuthenticatedPupilsRoute
   '/report-cards': typeof AuthenticatedReportCardsRoute
@@ -440,6 +448,7 @@ export interface FileRoutesById {
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
   '/_authenticated/portal': typeof AuthenticatedPortalRoute
   '/_authenticated/procurement': typeof AuthenticatedProcurementRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/promotions': typeof AuthenticatedPromotionsRoute
   '/_authenticated/pupils': typeof AuthenticatedPupilsRoute
   '/_authenticated/report-cards': typeof AuthenticatedReportCardsRoute
@@ -491,6 +500,7 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/portal'
     | '/procurement'
+    | '/profile'
     | '/promotions'
     | '/pupils'
     | '/report-cards'
@@ -540,6 +550,7 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/portal'
     | '/procurement'
+    | '/profile'
     | '/promotions'
     | '/pupils'
     | '/report-cards'
@@ -590,6 +601,7 @@ export interface FileRouteTypes {
     | '/_authenticated/payroll'
     | '/_authenticated/portal'
     | '/_authenticated/procurement'
+    | '/_authenticated/profile'
     | '/_authenticated/promotions'
     | '/_authenticated/pupils'
     | '/_authenticated/report-cards'
@@ -734,6 +746,13 @@ declare module '@tanstack/react-router' {
       path: '/promotions'
       fullPath: '/promotions'
       preLoaderRoute: typeof AuthenticatedPromotionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/procurement': {
@@ -985,6 +1004,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
   AuthenticatedPortalRoute: typeof AuthenticatedPortalRoute
   AuthenticatedProcurementRoute: typeof AuthenticatedProcurementRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedPromotionsRoute: typeof AuthenticatedPromotionsRoute
   AuthenticatedPupilsRoute: typeof AuthenticatedPupilsRoute
   AuthenticatedReportCardsRoute: typeof AuthenticatedReportCardsRoute
@@ -1030,6 +1050,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
   AuthenticatedPortalRoute: AuthenticatedPortalRoute,
   AuthenticatedProcurementRoute: AuthenticatedProcurementRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedPromotionsRoute: AuthenticatedPromotionsRoute,
   AuthenticatedPupilsRoute: AuthenticatedPupilsRoute,
   AuthenticatedReportCardsRoute: AuthenticatedReportCardsRoute,

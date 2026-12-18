@@ -8,8 +8,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -45,20 +58,39 @@ function Announcements() {
     queryKey: ["ann", yearFilter],
     queryFn: () => api.announcements.list(yearFilter || undefined),
   });
-  const { pageItems: pagedAnn, page, setPage, totalPages, pageSize, total } = usePagination(data, 10);
+  const {
+    pageItems: pagedAnn,
+    page,
+    setPage,
+    totalPages,
+    pageSize,
+    total,
+  } = usePagination(data, 10);
   const create = useMutation({
     mutationFn: () => api.announcements.create(f),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["ann"] }); toast.success("Posted"); setOpen(false); setF({ title: "", body: "", audience: "all" }); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ann"] });
+      toast.success("Posted");
+      setOpen(false);
+      setF({ title: "", body: "", audience: "all" });
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const update = useMutation({
     mutationFn: () => api.announcements.update(editing.id, ef),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["ann"] }); toast.success("Announcement updated"); setEditing(null); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ann"] });
+      toast.success("Announcement updated");
+      setEditing(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.announcements.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["ann"] }); toast.success("Deleted"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ann"] });
+      toast.success("Deleted");
+    },
     onError: (e: any) => toast.error(e.message),
   });
   function openEdit(a: any) {
@@ -67,63 +99,175 @@ function Announcements() {
   }
   return (
     <>
-      <PageHeader title="Announcements" description={!canManage ? "You'll see announcements addressed to you here." : undefined} actions={
-        canManage ? (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" /> New</Button></DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>New announcement</DialogTitle></DialogHeader>
-              <div className="space-y-3">
-                <div><Label>Title</Label><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
-                <div><Label>Message</Label><Textarea rows={5} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
-                <div><Label>Audience</Label>
-                  <Select value={f.audience} onValueChange={(v) => setF({ ...f, audience: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{AUDIENCES.map((a) => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
-                  </Select>
+      <PageHeader
+        title="Announcements"
+        description={!canManage ? "You'll see announcements addressed to you here." : undefined}
+        actions={
+          canManage ? (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-1" /> New
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>New announcement</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="field-announcements-76">Title</Label>
+                    <Input
+                      id="field-announcements-76"
+                      value={f.title}
+                      onChange={(e) => setF({ ...f, title: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="field-announcements-77">Message</Label>
+                    <Textarea
+                      id="field-announcements-77"
+                      rows={5}
+                      value={f.body}
+                      onChange={(e) => setF({ ...f, body: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="field-announcements-78">Audience</Label>
+                    <Select value={f.audience} onValueChange={(v) => setF({ ...f, audience: v })}>
+                      <SelectTrigger id="field-announcements-78">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {AUDIENCES.map((a) => (
+                          <SelectItem key={a.value} value={a.value}>
+                            {a.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
-              <DialogFooter><Button onClick={() => create.mutate()} disabled={!f.title || !f.body}>Post</Button></DialogFooter>
-            </DialogContent>
-          </Dialog>
-        ) : undefined
-      } />
-      <div className="p-6 space-y-3">
-        {data.length === 0 ? <p className="text-muted-foreground">No announcements yet.</p>
-          : pagedAnn.map((a) => (
+                <DialogFooter>
+                  <Button onClick={() => create.mutate()} disabled={!f.title || !f.body}>
+                    Post
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          ) : undefined
+        }
+      />
+      <div className="workspace-page p-6 space-y-3">
+        {data.length === 0 ? (
+          <p className="text-muted-foreground">No announcements yet.</p>
+        ) : (
+          pagedAnn.map((a) => (
             <Card key={a.id}>
-              <CardHeader><CardTitle className="text-base flex justify-between items-center gap-2">
-                <span>{a.title}</span>
-                <span className="flex items-center gap-2">
-                  <span className="text-xs font-normal text-muted-foreground">{new Date(a.createdAt).toLocaleString()}</span>
-                  {canManage && (
-                    <>
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm("Delete this announcement?")) remove.mutate(a.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                    </>
-                  )}
-                </span>
-              </CardTitle></CardHeader>
-              <CardContent><p className="whitespace-pre-wrap text-sm">{a.body}</p><Badge variant="outline" className="mt-2">{audienceLabel(a.audience)}</Badge></CardContent>
+              <CardHeader>
+                <CardTitle className="text-base flex justify-between items-center gap-2">
+                  <span>{a.title}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {new Date(a.createdAt).toLocaleString()}
+                    </span>
+                    {canManage && (
+                      <>
+                        <Button
+                          aria-label="Edit record"
+                          title="Edit record"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => openEdit(a)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          aria-label="Delete record"
+                          title="Delete record"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            if (confirm("Delete this announcement?")) remove.mutate(a.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </>
+                    )}
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm">{a.body}</p>
+                <Badge variant="outline" className="mt-2">
+                  {audienceLabel(a.audience)}
+                </Badge>
+              </CardContent>
             </Card>
-          ))}
-        <PaginationBar page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          ))
+        )}
+        <PaginationBar
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={pageSize}
+          onPageChange={setPage}
+        />
       </div>
 
-      <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
+      <Dialog
+        open={!!editing}
+        onOpenChange={(o) => {
+          if (!o) setEditing(null);
+        }}
+      >
         <DialogContent>
-          <DialogHeader><DialogTitle>Edit announcement</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>Edit announcement</DialogTitle>
+          </DialogHeader>
           <div className="space-y-3">
-            <div><Label>Title</Label><Input value={ef.title} onChange={(e) => setEf({ ...ef, title: e.target.value })} /></div>
-            <div><Label>Message</Label><Textarea rows={5} value={ef.body} onChange={(e) => setEf({ ...ef, body: e.target.value })} /></div>
-            <div><Label>Audience</Label>
+            <div>
+              <Label htmlFor="field-announcements-116">Title</Label>
+              <Input
+                id="field-announcements-116"
+                value={ef.title}
+                onChange={(e) => setEf({ ...ef, title: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="field-announcements-117">Message</Label>
+              <Textarea
+                id="field-announcements-117"
+                rows={5}
+                value={ef.body}
+                onChange={(e) => setEf({ ...ef, body: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="field-announcements-118">Audience</Label>
               <Select value={ef.audience} onValueChange={(v) => setEf({ ...ef, audience: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{AUDIENCES.map((a) => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
+                <SelectTrigger id="field-announcements-118">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AUDIENCES.map((a) => (
+                    <SelectItem key={a.value} value={a.value}>
+                      {a.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter><Button onClick={() => update.mutate()} disabled={!ef.title || !ef.body || update.isPending}>{update.isPending ? "Saving…" : "Save"}</Button></DialogFooter>
+          <DialogFooter>
+            <Button
+              onClick={() => update.mutate()}
+              disabled={!ef.title || !ef.body || update.isPending}
+            >
+              {update.isPending ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

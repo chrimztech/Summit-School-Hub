@@ -37,7 +37,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { gradeFor, DEFAULT_BANDS } from "@/lib/grading";
-import { useAuth, ADMIN_ROLES, hasAny } from "@/lib/auth";
+import { useAuth, ADMIN_ROLES, hasAny, isClassScopedTeacher } from "@/lib/auth";
 import { useAcademicYear } from "@/lib/academicYear";
 import { PrintOverlay, DocHeader, useSchool } from "@/components/PrintableDoc";
 
@@ -262,12 +262,12 @@ function ReportCardsPage() {
   const { roles } = useAuth();
   const isAdmin = hasAny(roles, ADMIN_ROLES);
   const isParentOnly = roles.length > 0 && roles.every((r) => r === "PARENT");
-  const isTeacher = roles.includes("TEACHER") && !isAdmin;
+  const isTeacher = isClassScopedTeacher(roles);
 
   return (
     <>
       <PageHeader title="Report cards & performance analysis" />
-      <div className="p-6">
+      <div className="workspace-page p-6">
         <Tabs defaultValue="report-card">
           <TabsList className="mb-5">
             <TabsTrigger value="report-card">
@@ -517,9 +517,11 @@ function ReportCardTab({
       {/* Selectors */}
       <div className="flex flex-wrap gap-3 items-end">
         <div>
-          <Label className="text-xs text-muted-foreground">Term</Label>
+          <Label htmlFor="field-report-cards-519" className="text-xs text-muted-foreground">
+            Term
+          </Label>
           <Select value={termId} onValueChange={setTermId}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger id="field-report-cards-519" className="w-48">
               <SelectValue placeholder="Select term" />
             </SelectTrigger>
             <SelectContent>
@@ -533,9 +535,11 @@ function ReportCardTab({
           </Select>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">Pupil</Label>
+          <Label htmlFor="field-report-cards-535" className="text-xs text-muted-foreground">
+            Pupil
+          </Label>
           <Select value={pupilId} onValueChange={setPupilId}>
-            <SelectTrigger className="w-72">
+            <SelectTrigger id="field-report-cards-535" className="w-72">
               <SelectValue placeholder="Select pupil" />
             </SelectTrigger>
             <SelectContent>
@@ -566,10 +570,11 @@ function ReportCardTab({
       {ready && !isParentOnly && (
         <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-4 items-end">
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="field-report-cards-568" className="text-xs text-muted-foreground">
               Class teacher's remarks (printed on report card)
             </Label>
             <Textarea
+              id="field-report-cards-568"
               rows={2}
               placeholder="e.g. A hardworking and focused pupil. Keep it up!"
               value={classTeacherRemark}
@@ -578,10 +583,11 @@ function ReportCardTab({
             />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="field-report-cards-580" className="text-xs text-muted-foreground">
               Head teacher's remarks (printed on report card)
             </Label>
             <Textarea
+              id="field-report-cards-580"
               rows={2}
               placeholder={
                 isAdmin ? "e.g. Promoted to the next grade." : "Only the head teacher can set this"
@@ -799,7 +805,7 @@ function ReportCardTab({
 
       {/* Batch print section */}
       {!isParentOnly && termId && (
-        <div className="flex items-center gap-3 pt-2 border-t">
+        <div className="workspace-toolbar flex items-center gap-3 pt-2 border-t">
           <span className="text-sm text-muted-foreground">Batch print:</span>
           <Select value={batchClassId} onValueChange={setBatchClassId}>
             <SelectTrigger className="w-52">
@@ -1164,7 +1170,10 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
     [allTerms, yearFilter],
   );
   useEffect(() => {
-    if (termId && !terms.some((t) => t.id === termId)) { setTermId(""); setExamId(""); }
+    if (termId && !terms.some((t) => t.id === termId)) {
+      setTermId("");
+      setExamId("");
+    }
   }, [terms, termId]);
   const { data: exams = [] } = useQuery({
     queryKey: ["exams-ca", termId],
@@ -1229,7 +1238,9 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
     <div className="space-y-5">
       <div className="flex flex-wrap gap-3 items-end">
         <div>
-          <Label className="text-xs text-muted-foreground">Term</Label>
+          <Label htmlFor="field-report-cards-1231" className="text-xs text-muted-foreground">
+            Term
+          </Label>
           <Select
             value={termId}
             onValueChange={(v) => {
@@ -1237,7 +1248,7 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
               setExamId("");
             }}
           >
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="field-report-cards-1231" className="w-44">
               <SelectValue placeholder="All terms" />
             </SelectTrigger>
             <SelectContent>
@@ -1252,9 +1263,11 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
           </Select>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">Exam</Label>
+          <Label htmlFor="field-report-cards-1254" className="text-xs text-muted-foreground">
+            Exam
+          </Label>
           <Select value={examId} onValueChange={setExamId}>
-            <SelectTrigger className="w-52">
+            <SelectTrigger id="field-report-cards-1254" className="w-52">
               <SelectValue placeholder="Select exam" />
             </SelectTrigger>
             <SelectContent>
@@ -1268,9 +1281,11 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
           </Select>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">Class</Label>
+          <Label htmlFor="field-report-cards-1270" className="text-xs text-muted-foreground">
+            Class
+          </Label>
           <Select value={classId} onValueChange={setClassId}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="field-report-cards-1270" className="w-44">
               <SelectValue placeholder="All classes" />
             </SelectTrigger>
             <SelectContent>
@@ -1726,7 +1741,10 @@ function SchoolAnalysisTab() {
     [allTerms, yearFilter],
   );
   useEffect(() => {
-    if (termId && !terms.some((t) => t.id === termId)) { setTermId(""); setExamId(""); }
+    if (termId && !terms.some((t) => t.id === termId)) {
+      setTermId("");
+      setExamId("");
+    }
   }, [terms, termId]);
   const { data: exams = [] } = useQuery({
     queryKey: ["exams-sa", termId],
@@ -1804,7 +1822,9 @@ function SchoolAnalysisTab() {
     <div className="space-y-5">
       <div className="flex flex-wrap gap-3 items-end">
         <div>
-          <Label className="text-xs text-muted-foreground">Term</Label>
+          <Label htmlFor="field-report-cards-1806" className="text-xs text-muted-foreground">
+            Term
+          </Label>
           <Select
             value={termId}
             onValueChange={(v) => {
@@ -1812,7 +1832,7 @@ function SchoolAnalysisTab() {
               setExamId("");
             }}
           >
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="field-report-cards-1806" className="w-44">
               <SelectValue placeholder="All terms" />
             </SelectTrigger>
             <SelectContent>
@@ -1827,9 +1847,11 @@ function SchoolAnalysisTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">Exam</Label>
+          <Label htmlFor="field-report-cards-1829" className="text-xs text-muted-foreground">
+            Exam
+          </Label>
           <Select value={examId} onValueChange={setExamId}>
-            <SelectTrigger className="w-52">
+            <SelectTrigger id="field-report-cards-1829" className="w-52">
               <SelectValue placeholder="Select exam" />
             </SelectTrigger>
             <SelectContent>

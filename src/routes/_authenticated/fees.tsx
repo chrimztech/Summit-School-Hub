@@ -60,7 +60,7 @@ function Fees() {
         title="Fees & payments"
         description="Manage invoices, record payments, track balances"
       />
-      <div className="p-6">
+      <div className="workspace-page p-6">
         <Tabs defaultValue="invoices">
           <TabsList className="no-print">
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
@@ -213,9 +213,11 @@ function InvoicesTab() {
       {/* Filters */}
       <div className="no-print flex flex-wrap items-end gap-3">
         <div>
-          <Label className="text-sm">Term</Label>
+          <Label htmlFor="field-fees-215" className="text-sm">
+            Term
+          </Label>
           <Select value={termFilter} onValueChange={setTermFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger id="field-fees-215" className="w-48">
               <SelectValue placeholder="All terms" />
             </SelectTrigger>
             <SelectContent>
@@ -230,7 +232,9 @@ function InvoicesTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Grade</Label>
+          <Label htmlFor="field-fees-232" className="text-sm">
+            Grade
+          </Label>
           <Select
             value={gradeFilter}
             onValueChange={(v) => {
@@ -238,7 +242,7 @@ function InvoicesTab() {
               setClassFilter("");
             }}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger id="field-fees-232" className="w-40">
               <SelectValue placeholder="All grades" />
             </SelectTrigger>
             <SelectContent>
@@ -252,9 +256,11 @@ function InvoicesTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Class</Label>
+          <Label htmlFor="field-fees-254" className="text-sm">
+            Class
+          </Label>
           <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger id="field-fees-254" className="w-48">
               <SelectValue placeholder="All classes" />
             </SelectTrigger>
             <SelectContent>
@@ -269,9 +275,11 @@ function InvoicesTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Pupil</Label>
+          <Label htmlFor="field-fees-271" className="text-sm">
+            Pupil
+          </Label>
           <Select value={pupilFilter} onValueChange={setPupilFilter}>
-            <SelectTrigger className="w-56">
+            <SelectTrigger id="field-fees-271" className="w-56">
               <SelectValue placeholder="All pupils" />
             </SelectTrigger>
             <SelectContent>
@@ -329,9 +337,9 @@ function InvoicesTab() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Pupil</Label>
+                <Label htmlFor="field-fees-331">Pupil</Label>
                 <Select value={f.pupilId} onValueChange={(v) => setF({ ...f, pupilId: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger id="field-fees-331">
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>
                   <SelectContent>
@@ -344,24 +352,27 @@ function InvoicesTab() {
                 </Select>
               </div>
               <div>
-                <Label>Description</Label>
+                <Label htmlFor="field-fees-346">Description</Label>
                 <Input
+                  id="field-fees-346"
                   value={f.description}
                   onChange={(e) => setF({ ...f, description: e.target.value })}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Amount</Label>
+                  <Label htmlFor="field-fees-354">Amount</Label>
                   <Input
+                    id="field-fees-354"
                     type="number"
                     value={f.total}
                     onChange={(e) => setF({ ...f, total: Number(e.target.value) })}
                   />
                 </div>
                 <div>
-                  <Label>Due date</Label>
+                  <Label htmlFor="field-fees-362">Due date</Label>
                   <Input
+                    id="field-fees-362"
                     type="date"
                     value={f.dueDate}
                     onChange={(e) => setF({ ...f, dueDate: e.target.value })}
@@ -424,7 +435,13 @@ function InvoicesTab() {
                     </Badge>
                   </TableCell>
                   <TableCell className="no-print flex items-center gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => setPrintId(i.id)}>
+                    <Button
+                      aria-label="Print"
+                      title="Print"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setPrintId(i.id)}
+                    >
                       <Printer className="h-4 w-4" />
                     </Button>
                     {canReverse && Number(i.paid) === 0 && (
@@ -675,11 +692,7 @@ function PaymentsTab() {
     totalPages,
     pageSize,
     total,
-  } = usePagination(
-    combinedRows,
-    25,
-    `${pupilFilter}-${gradeFilter}-${classFilter}-${yearFilter}`,
-  );
+  } = usePagination(combinedRows, 25, `${pupilFilter}-${gradeFilter}-${classFilter}-${yearFilter}`);
   const create = useMutation({
     mutationFn: (f: any) =>
       api.fees.payments.create({
@@ -750,7 +763,9 @@ function PaymentsTab() {
       {/* Filters */}
       <div className="no-print flex flex-wrap items-end gap-3">
         <div>
-          <Label className="text-sm">Grade</Label>
+          <Label htmlFor="field-fees-752" className="text-sm">
+            Grade
+          </Label>
           <Select
             value={gradeFilter}
             onValueChange={(v) => {
@@ -758,7 +773,7 @@ function PaymentsTab() {
               setClassFilter("");
             }}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger id="field-fees-752" className="w-40">
               <SelectValue placeholder="All grades" />
             </SelectTrigger>
             <SelectContent>
@@ -772,9 +787,11 @@ function PaymentsTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Class</Label>
+          <Label htmlFor="field-fees-774" className="text-sm">
+            Class
+          </Label>
           <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger id="field-fees-774" className="w-48">
               <SelectValue placeholder="All classes" />
             </SelectTrigger>
             <SelectContent>
@@ -789,9 +806,11 @@ function PaymentsTab() {
           </Select>
         </div>
         <div>
-          <Label className="text-sm">Pupil</Label>
+          <Label htmlFor="field-fees-791" className="text-sm">
+            Pupil
+          </Label>
           <Select value={pupilFilter} onValueChange={setPupilFilter}>
-            <SelectTrigger className="w-64">
+            <SelectTrigger id="field-fees-791" className="w-64">
               <SelectValue placeholder="All pupils" />
             </SelectTrigger>
             <SelectContent>
@@ -842,8 +861,9 @@ function PaymentsTab() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Invoice</Label>
+                <Label htmlFor="field-fees-844">Invoice</Label>
                 <Input
+                  id="field-fees-844"
                   placeholder="Search pupil name, admission no, or invoice no…"
                   value={invoiceSearch}
                   onChange={(e) => setInvoiceSearch(e.target.value)}
@@ -890,17 +910,18 @@ function PaymentsTab() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Amount</Label>
+                  <Label htmlFor="field-fees-892">Amount</Label>
                   <Input
+                    id="field-fees-892"
                     type="number"
                     value={f.amount}
                     onChange={(e) => setF({ ...f, amount: Number(e.target.value) })}
                   />
                 </div>
                 <div>
-                  <Label>Method</Label>
+                  <Label htmlFor="field-fees-900">Method</Label>
                   <Select value={f.method} onValueChange={(v) => setF({ ...f, method: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger id="field-fees-900">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -914,8 +935,9 @@ function PaymentsTab() {
                 </div>
               </div>
               <div>
-                <Label>Reference</Label>
+                <Label htmlFor="field-fees-916">Reference</Label>
                 <Input
+                  id="field-fees-916"
                   value={f.reference}
                   onChange={(e) => setF({ ...f, reference: e.target.value })}
                 />
@@ -1175,17 +1197,18 @@ function EditPaymentForm({ payment, onSubmit }: { payment: Payment; onSubmit: (f
         </p>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Amount</Label>
+            <Label htmlFor="field-fees-1177">Amount</Label>
             <Input
+              id="field-fees-1177"
               type="number"
               value={f.amount}
               onChange={(e) => setF({ ...f, amount: Number(e.target.value) })}
             />
           </div>
           <div>
-            <Label>Method</Label>
+            <Label htmlFor="field-fees-1185">Method</Label>
             <Select value={f.method} onValueChange={(v) => setF({ ...f, method: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-fees-1185">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1199,8 +1222,12 @@ function EditPaymentForm({ payment, onSubmit }: { payment: Payment; onSubmit: (f
           </div>
         </div>
         <div>
-          <Label>Reference</Label>
-          <Input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
+          <Label htmlFor="field-fees-1201">Reference</Label>
+          <Input
+            id="field-fees-1201"
+            value={f.reference}
+            onChange={(e) => setF({ ...f, reference: e.target.value })}
+          />
         </div>
       </div>
       <DialogFooter>
@@ -1316,17 +1343,18 @@ function FeeItemsTab() {
         <p className="font-medium text-sm">Add a fee item</p>
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-2 items-end">
           <div className="lg:col-span-2">
-            <Label>Name</Label>
+            <Label htmlFor="field-fees-1318">Name</Label>
             <Input
+              id="field-fees-1318"
               value={f.name}
               onChange={(e) => setF({ ...f, name: e.target.value })}
               placeholder="e.g. Tuition, Transport fee…"
             />
           </div>
           <div>
-            <Label>Category</Label>
+            <Label htmlFor="field-fees-1326">Category</Label>
             <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-fees-1326">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1339,17 +1367,18 @@ function FeeItemsTab() {
             </Select>
           </div>
           <div>
-            <Label>Amount</Label>
+            <Label htmlFor="field-fees-1341">Amount</Label>
             <Input
+              id="field-fees-1341"
               type="number"
               value={f.amount}
               onChange={(e) => setF({ ...f, amount: Number(e.target.value) })}
             />
           </div>
           <div>
-            <Label>Class</Label>
+            <Label htmlFor="field-fees-1349">Class</Label>
             <Select value={f.classId} onValueChange={(v) => setF({ ...f, classId: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-fees-1349">
                 <SelectValue placeholder="All classes" />
               </SelectTrigger>
               <SelectContent>
@@ -1364,9 +1393,9 @@ function FeeItemsTab() {
             </Select>
           </div>
           <div>
-            <Label>Term</Label>
+            <Label htmlFor="field-fees-1366">Term</Label>
             <Select value={f.termId} onValueChange={(v) => setF({ ...f, termId: v })}>
-              <SelectTrigger>
+              <SelectTrigger id="field-fees-1366">
                 <SelectValue placeholder="All terms" />
               </SelectTrigger>
               <SelectContent>
@@ -1382,8 +1411,9 @@ function FeeItemsTab() {
           </div>
           {DUE_DATE_CATEGORIES.has(f.category) && (
             <div>
-              <Label>Due date</Label>
+              <Label htmlFor="field-fees-1384">Due date</Label>
               <Input
+                id="field-fees-1384"
                 type="date"
                 value={f.dueDate}
                 onChange={(e) => setF({ ...f, dueDate: e.target.value })}
@@ -1473,7 +1503,9 @@ function FeeItemsTab() {
                       defaultValue={i.amount}
                       className="h-8 w-28"
                       disabled={!canConfigure}
-                      title={canConfigure ? undefined : "You don't have permission to edit fee items"}
+                      title={
+                        canConfigure ? undefined : "You don't have permission to edit fee items"
+                      }
                       onBlur={(e) => {
                         const v = Number(e.target.value);
                         if (v !== Number(i.amount)) update.mutate({ id: i.id, amount: v });
@@ -1485,7 +1517,9 @@ function FeeItemsTab() {
                       size="icon"
                       variant="ghost"
                       disabled={!canConfigure}
-                      title={canConfigure ? undefined : "You don't have permission to delete fee items"}
+                      title={
+                        canConfigure ? undefined : "You don't have permission to delete fee items"
+                      }
                       onClick={() => {
                         if (confirm("Delete this fee item?")) remove.mutate(i.id);
                       }}
@@ -1602,9 +1636,9 @@ function BillClassDialog({ onClose, feeItems, classes, terms }: any) {
           <div className="grid grid-cols-3 gap-3">
             {mode === "class" ? (
               <div>
-                <Label>Class</Label>
+                <Label htmlFor="field-fees-1604">Class</Label>
                 <Select value={classId} onValueChange={setClassId}>
-                  <SelectTrigger>
+                  <SelectTrigger id="field-fees-1604">
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1626,9 +1660,9 @@ function BillClassDialog({ onClose, feeItems, classes, terms }: any) {
               </div>
             )}
             <div>
-              <Label>Term</Label>
+              <Label htmlFor="field-fees-1628">Term</Label>
               <Select value={termId} onValueChange={setTermId}>
-                <SelectTrigger>
+                <SelectTrigger id="field-fees-1628">
                   <SelectValue placeholder="—" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1641,14 +1675,20 @@ function BillClassDialog({ onClose, feeItems, classes, terms }: any) {
               </Select>
             </div>
             <div>
-              <Label>Due date</Label>
-              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Label htmlFor="field-fees-1643">Due date</Label>
+              <Input
+                id="field-fees-1643"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </div>
           </div>
 
           {mode === "pupils" && (
             <div>
               <Input
+                aria-label="Search name or admission no"
                 placeholder="Search name or admission no…"
                 value={pupilSearch}
                 onChange={(e) => setPupilSearch(e.target.value)}

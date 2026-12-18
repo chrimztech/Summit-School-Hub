@@ -1,0 +1,713 @@
+.school-login {
+  min-height: 100svh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: clip;
+  padding: clamp(14px, 1.6vw, 32px);
+  color: var(--school-white);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 500;
+  background:
+    radial-gradient(ellipse at 0 0, var(--school-sage), transparent 65%), var(--school-ivory);
+}
+.school-login a {
+  text-decoration: none;
+}
+.school-login-orbit {
+  position: absolute;
+  height: 340px;
+  width: 340px;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.school-login-orbit-one {
+  left: -210px;
+  top: 110px;
+  box-shadow:
+    0 0 0 28px #ffffff10,
+    0 0 0 56px #ffffff10;
+}
+.school-login-orbit-two {
+  right: -260px;
+  bottom: 30px;
+  width: 480px;
+  height: 480px;
+}
+.school-login-container {
+  position: relative;
+  width: 100%;
+  min-height: calc(100svh - clamp(14px, 1.6vw, 32px) * 2);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #ffffff66;
+  border-radius: 28px;
+  background: linear-gradient(130deg, var(--school-forest), var(--school-forest-deep));
+  box-shadow: 0 35px 100px -40px #102d2650;
+  padding: clamp(25px, 2.4vw, 46px) clamp(28px, 3vw, 60px) 24px;
+}
+.school-login-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ffffff18;
+}
+.school-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--school-white);
+}
+.school-login-brand .school-mark {
+  width: 43px;
+  height: 49px;
+  padding: 6px;
+  color: var(--school-gold);
+}
+.school-login-brand > span:last-child {
+  font-size: clamp(15px, 1.1vw, 20px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.school-login-brand small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  margin-top: 6px;
+  color: var(--school-text-soft-on-dark);
+}
+.school-login-back {
+  color: var(--school-white);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.school-login-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.school-login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(42px, 5.4vw, 112px);
+  flex: 1;
+  align-items: center;
+  padding: 32px 0 66px;
+}
+.school-login-form-section {
+  padding: clamp(28px, 2.8vw, 52px);
+  max-width: 680px;
+  width: 100%;
+  justify-self: center;
+  background: linear-gradient(145deg, var(--school-white), var(--school-ivory));
+  border: 1px solid #ffffffb3;
+  border-radius: 24px;
+  color: var(--school-forest);
+  box-shadow:
+    0 24px 70px -35px #00150fc0,
+    inset 0 1px 0 #fff;
+}
+.school-login-form-section .school-login-eyebrow,
+.school-login-form-section .school-login-subtitle,
+.school-login-form-section .school-login-form-meta > span,
+.school-login-form-section .school-login-help p,
+.school-login-form-section .school-login-help strong {
+  color: var(--school-text-muted);
+}
+.school-login .school-login-form-section h1,
+.school-login .school-login-form-section label,
+.school-login-form-section .school-login-form-meta > a,
+.school-login-form-section .school-login-custom-link {
+  color: var(--school-forest);
+}
+.school-login .school-login-form-section .school-login-help {
+  border-color: var(--school-line);
+}
+.school-login-form-section .school-login-help-icon {
+  color: var(--school-forest);
+  background: var(--school-sage);
+  border-color: var(--school-line);
+}
+.school-login-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--school-text-soft-on-dark);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 23px;
+}
+.school-login-eyebrow > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--school-gold);
+}
+.school-login h1 {
+  font-family: inherit;
+  font-size: clamp(36px, 3.4vw, 62px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.055em;
+  margin: 0 0 15px;
+  color: var(--school-white);
+}
+.school-login h1 > span {
+  color: var(--school-gold);
+}
+.school-login-subtitle {
+  color: var(--school-text-soft-on-dark);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.9;
+  margin-bottom: 32px;
+}
+.school-login form > div {
+  margin-top: 19px;
+}
+.school-login label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--school-white);
+  margin-bottom: 9px;
+}
+.school-login input {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 12px;
+  background: var(--school-white);
+  box-shadow: 0 2px 3px #173f3505;
+  border: 1px solid var(--school-line);
+  padding: 16px 21px;
+  color: var(--school-forest);
+  font-size: 14px;
+  outline-offset: 3px;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.school-login input::placeholder {
+  color: var(--school-text-muted);
+}
+.school-login input:focus {
+  outline: 2px solid var(--school-forest-hover);
+  border-color: var(--school-forest-hover);
+  box-shadow: 0 0 0 5px #173f350b;
+}
+.school-login-password {
+  position: relative;
+}
+.school-login-password input {
+  padding-right: 51px;
+}
+.school-login-password button {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 37px;
+  height: 37px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--school-forest);
+  border-radius: 50%;
+}
+.school-login-password button:hover {
+  color: var(--school-forest-deep);
+  background: var(--school-sage);
+}
+.school-login .school-login-form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 17px;
+  font-size: 12px;
+}
+.school-login-form-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--school-text-soft-on-dark);
+}
+.school-login-form-meta > a {
+  color: var(--school-white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.school-login-submit {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  min-height: 54px;
+  border-radius: 12px;
+  background: var(--school-forest);
+  color: var(--school-white);
+  border: 1px solid var(--school-forest);
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 25px;
+  box-shadow: 0 7px 25px -12px #102d26;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.school-login-submit:hover {
+  background: var(--school-forest-hover);
+  box-shadow: 0 8px 20px -8px #173f3560;
+}
+.school-login-submit > svg {
+  color: var(--school-gold);
+}
+.school-login-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.school-login-error {
+  font-size: 14px;
+  line-height: 1.7;
+  border-left: 2px solid var(--school-gold);
+  padding: 9px 12px;
+  background: #a52e2410;
+  color: var(--school-error);
+  margin-top: 15px;
+  border-radius: 3px;
+}
+.school-login-custom-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--school-white);
+}
+.school-login-help {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-top: 26px;
+  margin-top: 27px;
+  border-top: 1px solid #ffffff24;
+}
+.school-login-help-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  background: #ffffff10;
+  border: 1px solid #ffffff20;
+  border-radius: 50%;
+  flex-shrink: 0;
+  color: var(--school-gold);
+}
+.school-login-help p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--school-text-soft-on-dark);
+}
+.school-login-help strong {
+  font-weight: 700;
+  color: var(--school-text-soft-on-dark);
+}
+.school-login-feature {
+  position: relative;
+  min-height: 720px;
+  background:
+    radial-gradient(ellipse at 100% 55%, var(--school-forest-soft), transparent 70%),
+    var(--school-forest-deep);
+  border: 1px solid #ffffff14;
+  border-radius: 24px 74px 24px 24px;
+  padding: clamp(34px, 3vw, 58px) clamp(30px, 3.5vw, 66px) 275px;
+  box-shadow: inset 0 1px 0 #ffffff0a;
+}
+.school-login-campus {
+  position: absolute;
+  width: clamp(200px, 21vw, 360px);
+  height: 255px;
+  right: 28px;
+  bottom: 67px;
+  overflow: hidden;
+  border-radius: 48% 48% 14px 14px;
+  border: 1px solid #e2bc724f;
+  box-shadow: 0 0 0 9px #e2bc7208;
+  transform: rotate(5deg);
+}
+.school-login-campus img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+}
+.school-login-belonging {
+  position: absolute;
+  bottom: 122px;
+  left: clamp(30px, 3.5vw, 66px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 1px solid #ffffff26;
+  background: #102d26dd;
+  backdrop-filter: blur(12px);
+  border-radius: 100px;
+  color: var(--school-gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+.school-login-belonging > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.school-login-feature .school-login-eyebrow {
+  font-size: 12px;
+  color: var(--school-text-soft-on-dark);
+  margin-bottom: 19px;
+}
+.school-login-feature h2 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-size: clamp(30px, 2.75vw, 52px);
+  line-height: 1.28;
+  margin: 0;
+  color: var(--school-white);
+}
+.school-login-feature-body {
+  font-size: clamp(14px, 1vw, 17px);
+  line-height: 1.95;
+  max-width: 51ch;
+  margin-top: 24px;
+  color: var(--school-text-soft-on-dark);
+}
+.school-login-feature-signature {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.school-login-feature-line {
+  width: 23px;
+  height: 1px;
+  background: var(--school-gold);
+}
+.school-login-feature-signature small {
+  display: block;
+  color: var(--school-text-soft-on-dark);
+  font-size: 12px;
+  margin-top: 6px;
+  font-weight: 700;
+}
+.school-login-feature-content {
+  position: relative;
+  z-index: 2;
+}
+.school-login-feature-controls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 30px;
+  z-index: 3;
+}
+.school-login-feature-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 39px;
+  height: 34px;
+  border-radius: 5px;
+  border: 1px solid #ffffff22;
+  color: var(--school-white);
+  background: var(--school-gold);
+}
+.school-login-feature-controls button + button {
+  background: var(--school-forest-hover);
+}
+.school-login-feature-controls button:first-child {
+  color: var(--school-forest-deep);
+}
+.school-login-feature-controls button:hover {
+  filter: brightness(1.16);
+}
+.school-login-feature-controls > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--school-text-soft-on-dark);
+  font-size: 12px;
+  margin-left: 5px;
+}
+.school-login-feature-controls i {
+  width: 22px;
+  height: 1px;
+  background: var(--school-sage-deep);
+}
+.school-login-star {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  right: -14px;
+  bottom: 170px;
+  color: var(--school-gold);
+  opacity: 0.25;
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+.school-login-floating-card {
+  position: absolute;
+  bottom: -47px;
+  right: 24px;
+  left: 24px;
+  padding: 25px 28px 21px;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 15px;
+  row-gap: 9px;
+  background: linear-gradient(120deg, var(--school-white), var(--school-sage));
+  border: 1px solid #fff9;
+  border-radius: 18px 44px 18px 18px;
+  color: var(--school-forest);
+  box-shadow: 0 18px 30px -20px #102d2690;
+  z-index: 4;
+}
+.school-login-floating-card > svg {
+  color: var(--school-forest);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-top: 1px;
+  margin-bottom: 0;
+}
+.school-login-floating-card h3 {
+  font-family: inherit;
+  font-size: clamp(17px, 1.2vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.4;
+  margin-bottom: 0;
+  color: var(--school-forest);
+}
+.school-login-floating-card > p {
+  color: var(--school-forest);
+  font-size: 12px;
+  line-height: 1.85;
+  grid-column: 2;
+  max-width: 55ch;
+}
+.school-login-card-detail {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--school-forest);
+}
+.school-login-card-detail > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.school-login-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  border-top: 1px solid #ffffff20;
+  padding-top: 20px;
+  color: var(--school-text-soft-on-dark);
+  font-size: 12px;
+}
+.school-login-footer > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.school-login-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #291e2733;
+  border-top-color: #291e27;
+  animation: school-login-spin 1s linear infinite;
+}
+@keyframes school-login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-login input,
+  .school-login-submit {
+    transition: none;
+  }
+  .school-login-spinner {
+    animation: none;
+  }
+}
+@media (max-width: 1050px) {
+  .school-login-layout {
+    padding-left: 0;
+    gap: 30px;
+  }
+  .school-login-container {
+    padding-inline: 30px;
+  }
+  .school-login-feature {
+    padding-inline: 27px;
+  }
+  .school-login-feature h2 {
+    font-size: 29px;
+  }
+  .school-login-form-section {
+    max-width: 570px;
+    padding: 28px;
+  }
+  .school-login-belonging {
+    left: 20px;
+    gap: 7px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .school-login {
+    padding: 12px;
+    align-items: start;
+  }
+  .school-login-container {
+    padding: 24px 20px 20px;
+    min-height: calc(100svh - 24px);
+    border-radius: 20px;
+  }
+  .school-login-top {
+    align-items: flex-start;
+    padding-bottom: 21px;
+  }
+  .school-login-brand > span:last-child {
+    font-size: 14px;
+  }
+  .school-login-brand small {
+    font-size: 12px;
+  }
+  .school-login-back {
+    width: 30px;
+    height: 30px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0;
+  }
+  .school-login-back svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .school-login-layout {
+    grid-template-columns: 1fr;
+    padding-bottom: 20px;
+    gap: 35px;
+  }
+  .school-login-form-section {
+    max-width: none;
+    padding: 24px 18px;
+    border-radius: 18px;
+  }
+  .school-login h1 {
+    font-size: 32px;
+  }
+  .school-login-subtitle {
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .school-login label {
+    font-size: 14px;
+  }
+  .school-login input {
+    font-size: 16px;
+    min-height: 50px;
+  }
+  .school-login-password button {
+    top: 8px;
+  }
+  .school-login-eyebrow {
+    font-size: 12px;
+  }
+  .school-login .school-login-form-meta {
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .school-login-form-meta > span {
+    font-size: 12px;
+  }
+  .school-login-submit {
+    font-size: 14px;
+    min-height: 49px;
+  }
+  .school-login-help p {
+    font-size: 14px;
+  }
+  .school-login-feature {
+    padding: 28px 24px 275px;
+    min-height: 800px;
+    border-radius: 15px 45px 15px 15px;
+  }
+  .school-login-feature h2 {
+    font-size: 32px;
+  }
+  .school-login-feature-body {
+    font-size: 14px;
+  }
+  .school-login-feature-signature {
+    font-size: 14px;
+  }
+  .school-login-feature-controls {
+    margin-top: 24px;
+  }
+  .school-login-campus {
+    width: 195px;
+    height: 185px;
+    bottom: 205px;
+    right: 22px;
+  }
+  .school-login-belonging {
+    bottom: 221px;
+    left: 12px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .school-login-floating-card {
+    bottom: 16px;
+    left: 14px;
+    right: 14px;
+    padding: 20px;
+    display: block;
+  }
+  .school-login-floating-card > p {
+    font-size: 14px;
+    margin-top: 10px;
+  }
+  .school-login-floating-card > svg {
+    display: none;
+  }
+  .school-login-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+  }
+}

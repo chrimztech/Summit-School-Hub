@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Guardian } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
+import { DirectorySummary } from "@/components/DirectorySummary";
+import { Users, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +55,7 @@ function Guardians() {
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [accountFor, setAccountFor] = useState<Guardian | null>(null);
 
-  const { data: guardians = [] } = useQuery({
+  const { data: guardians = [], isLoading } = useQuery({
     queryKey: ["guardians", yearFilter],
     queryFn: () => api.guardians.list(yearFilter || undefined),
   });
@@ -146,8 +148,25 @@ function Guardians() {
           ) : undefined
         }
       />
-      <div className="p-6 space-y-3">
+      <div className="workspace-page p-6 space-y-3">
+        <DirectorySummary
+          loading={isLoading}
+          items={[
+            { label: "Guardians in view", value: filteredGuardians.length, icon: Users },
+            {
+              label: "With email details",
+              value: filteredGuardians.filter((guardian) => !!guardian.email).length,
+              icon: Mail,
+            },
+            {
+              label: "With phone details",
+              value: filteredGuardians.filter((guardian) => !!guardian.phone).length,
+              icon: Phone,
+            },
+          ]}
+        />
         <Input
+          aria-label="Search by name, phone or email"
           placeholder="Search by name, phone or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -228,10 +247,18 @@ function Guardians() {
                               <KeyRound className="h-4 w-4 mr-1" />{" "}
                               {g.userId ? "Reset login" : "Create login"}
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => setEditing(g)}>
+                            <Button
+                              aria-label="Edit record"
+                              title="Edit record"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setEditing(g)}
+                            >
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button
+                              aria-label="Delete record"
+                              title="Delete record"
                               variant="ghost"
                               size="sm"
                               onClick={() => {
@@ -307,14 +334,18 @@ function GuardianForm({ onSubmit, initial }: any) {
       </DialogHeader>
       <div className="space-y-3">
         <div>
-          <Label>Full name *</Label>
-          <Input value={f.fullName} onChange={(e) => set("fullName", e.target.value)} />
+          <Label htmlFor="field-guardians-309">Full name *</Label>
+          <Input
+            id="field-guardians-309"
+            value={f.fullName}
+            onChange={(e) => set("fullName", e.target.value)}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Relationship</Label>
+            <Label htmlFor="field-guardians-314">Relationship</Label>
             <Select value={f.relationship} onValueChange={(v) => set("relationship", v)}>
-              <SelectTrigger>
+              <SelectTrigger id="field-guardians-314">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -327,28 +358,46 @@ function GuardianForm({ onSubmit, initial }: any) {
             </Select>
           </div>
           <div>
-            <Label>Phone</Label>
-            <Input value={f.phone} onChange={(e) => set("phone", e.target.value)} />
+            <Label htmlFor="field-guardians-329">Phone</Label>
+            <Input
+              id="field-guardians-329"
+              value={f.phone}
+              onChange={(e) => set("phone", e.target.value)}
+            />
           </div>
         </div>
         <div>
-          <Label>Email</Label>
-          <Input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} />
+          <Label htmlFor="field-guardians-334">Email</Label>
+          <Input
+            id="field-guardians-334"
+            type="email"
+            value={f.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Occupation</Label>
-            <Input value={f.occupation} onChange={(e) => set("occupation", e.target.value)} />
+            <Label htmlFor="field-guardians-339">Occupation</Label>
+            <Input
+              id="field-guardians-339"
+              value={f.occupation}
+              onChange={(e) => set("occupation", e.target.value)}
+            />
           </div>
           <div>
-            <Label>National ID</Label>
-            <Input value={f.nationalId} onChange={(e) => set("nationalId", e.target.value)} />
+            <Label htmlFor="field-guardians-343">National ID</Label>
+            <Input
+              id="field-guardians-343"
+              value={f.nationalId}
+              onChange={(e) => set("nationalId", e.target.value)}
+            />
           </div>
         </div>
         {!initial && (
           <div>
-            <Label>Temporary login password</Label>
+            <Label htmlFor="field-guardians-349">Temporary login password</Label>
             <Input
+              id="field-guardians-349"
               type="password"
               value={f.temporaryPassword}
               onChange={(e) => set("temporaryPassword", e.target.value)}
@@ -360,8 +409,13 @@ function GuardianForm({ onSubmit, initial }: any) {
           </div>
         )}
         <div>
-          <Label>Address</Label>
-          <Textarea rows={2} value={f.address} onChange={(e) => set("address", e.target.value)} />
+          <Label htmlFor="field-guardians-362">Address</Label>
+          <Textarea
+            id="field-guardians-362"
+            rows={2}
+            value={f.address}
+            onChange={(e) => set("address", e.target.value)}
+          />
         </div>
       </div>
       <DialogFooter>
@@ -401,8 +455,9 @@ function ParentAccountDialog({ guardian, onClose }: { guardian: Guardian; onClos
             Login email: <span className="font-medium text-foreground">{guardian.email}</span>
           </p>
           <div>
-            <Label>Temporary password</Label>
+            <Label htmlFor="field-guardians-403">Temporary password</Label>
             <Input
+              id="field-guardians-403"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

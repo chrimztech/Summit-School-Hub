@@ -171,12 +171,14 @@ function Exams() {
           ) : undefined
         }
       />
-      <div className="p-6 space-y-4">
+      <div className="workspace-page p-6 space-y-4">
         {/* Term filter */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Label className="shrink-0">Filter by term:</Label>
+        <div className="workspace-toolbar flex flex-wrap items-center gap-3">
+          <Label htmlFor="field-exams-176" className="shrink-0">
+            Filter by term:
+          </Label>
           <Select value={termFilter} onValueChange={setTermFilter}>
-            <SelectTrigger className="w-72">
+            <SelectTrigger id="field-exams-176" className="w-72">
               <SelectValue placeholder="All terms / years" />
             </SelectTrigger>
             <SelectContent>
@@ -243,10 +245,18 @@ function Exams() {
                     <TableCell className="text-right">
                       {canManage && (
                         <>
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(e)}>
+                          <Button
+                            aria-label="Edit record"
+                            title="Edit record"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEdit(e)}
+                          >
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <Button
+                            aria-label="Delete record"
+                            title="Delete record"
                             variant="ghost"
                             size="icon"
                             onClick={() => {
@@ -292,8 +302,9 @@ function ExamFormFields({ f, setF, terms }: { f: any; setF: (f: any) => void; te
   return (
     <div className="space-y-3">
       <div>
-        <Label>Name</Label>
+        <Label htmlFor="field-exams-294">Name</Label>
         <Input
+          id="field-exams-294"
           placeholder="Mid-term Term 1"
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
@@ -301,9 +312,9 @@ function ExamFormFields({ f, setF, terms }: { f: any; setF: (f: any) => void; te
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label>Term</Label>
+          <Label htmlFor="field-exams-303">Term</Label>
           <Select value={f.termId} onValueChange={(v) => setF({ ...f, termId: v })}>
-            <SelectTrigger>
+            <SelectTrigger id="field-exams-303">
               <SelectValue placeholder="Select term" />
             </SelectTrigger>
             <SelectContent>
@@ -318,12 +329,12 @@ function ExamFormFields({ f, setF, terms }: { f: any; setF: (f: any) => void; te
           </Select>
         </div>
         <div>
-          <Label>Assessment type</Label>
+          <Label htmlFor="field-exams-320">Assessment type</Label>
           <Select
             value={f.assessmentType}
             onValueChange={(v) => setF({ ...f, assessmentType: v as AssessmentType })}
           >
-            <SelectTrigger>
+            <SelectTrigger id="field-exams-320">
               <SelectValue placeholder="— Type —" />
             </SelectTrigger>
             <SelectContent>
@@ -341,24 +352,27 @@ function ExamFormFields({ f, setF, terms }: { f: any; setF: (f: any) => void; te
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <Label>Date</Label>
+          <Label htmlFor="field-exams-343">Date</Label>
           <Input
+            id="field-exams-343"
             type="date"
             value={f.examDate}
             onChange={(e) => setF({ ...f, examDate: e.target.value })}
           />
         </div>
         <div>
-          <Label>Out of</Label>
+          <Label htmlFor="field-exams-351">Out of</Label>
           <Input
+            id="field-exams-351"
             type="number"
             value={f.outOf}
             onChange={(e) => setF({ ...f, outOf: Number(e.target.value) })}
           />
         </div>
         <div>
-          <Label>Weight</Label>
+          <Label htmlFor="field-exams-359">Weight</Label>
           <Input
+            id="field-exams-359"
             type="number"
             step="0.1"
             value={f.weight}

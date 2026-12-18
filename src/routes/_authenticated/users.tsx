@@ -129,7 +129,7 @@ function UsersPage() {
         title="Users, roles & permissions"
         description="Manage user accounts, assign roles, configure permissions"
       />
-      <div className="p-6">
+      <div className="workspace-page p-6">
         <Tabs defaultValue="users">
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
@@ -151,8 +151,12 @@ function UsersPage() {
 
 function UsersTab() {
   const qc = useQueryClient();
-  const { permissions } = useAuth();
+  const { permissions, roles: myRoles, user: me } = useAuth();
   const canManage = hasPermission(permissions, "users:manage");
+  // Mirrors the backend guards: only a super admin may grant SUPER_ADMIN or touch a super
+  // admin's account, and nobody can delete themselves.
+  const iAmSuperAdmin = myRoles.includes("SUPER_ADMIN");
+  const isLocked = (u: { roles: string[] }) => u.roles.includes("SUPER_ADMIN") && !iAmSuperAdmin;
   const [open, setOpen] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [form, setForm] = useState({ fullName: "", email: "", password: "", role: "TEACHER" });
@@ -180,7 +184,9 @@ function UsersTab() {
     total,
   } = usePagination(filteredUsers, 25, search);
   const { data: dbRoles = [] } = useQuery({ queryKey: ["roles"], queryFn: () => api.roles.list() });
-  const allRoles = dbRoles.length > 0 ? dbRoles.map((r) => r.name) : SYSTEM_ROLES;
+  const allRoles = (dbRoles.length > 0 ? dbRoles.map((r) => r.name) : SYSTEM_ROLES).filter(
+    (r) => iAmSuperAdmin || r !== "SUPER_ADMIN",
+  );
 
   const createUser = useMutation({
     mutationFn: () =>
@@ -273,29 +279,32 @@ function UsersTab() {
               </DialogHeader>
               <div className="space-y-3">
                 <div>
-                  <Label>Full name</Label>
+                  <Label htmlFor="field-users-275">Full name</Label>
                   <Input
+                    id="field-users-275"
                     value={form.fullName}
                     onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                   />
                 </div>
                 <div>
-                  <Label>Email</Label>
+                  <Label htmlFor="field-users-282">Email</Label>
                   <Input
+                    id="field-users-282"
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                   />
                 </div>
                 <div>
-                  <Label>Temporary password</Label>
+                  <Label htmlFor="field-users-290">Temporary password</Label>
                   <div className="relative">
                     <Input
+                      id="field-users-290"
                       type={showPw ? "text" : "password"}
                       value={form.password}
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
                       className="pr-10"
-                      minLength={6}
+                      minLength={8}
                     />
                     <button
                       type="button"
@@ -307,9 +316,9 @@ function UsersTab() {
                   </div>
                 </div>
                 <div>
-                  <Label>Initial role</Label>
+                  <Label htmlFor="field-users-309">Initial role</Label>
                   <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger id="field-users-309">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -323,7 +332,7 @@ function UsersTab() {
                 </div>
                 <Button
                   className="w-full"
-                  disabled={!form.email || !form.password || !form.fullName || createUser.isPending}
+                  disabled={!form.email || form.password.length < 8 || !form.fullName || createUser.isPending}
                   onClick={() => createUser.mutate()}
                 >
                   {createUser.isPending ? "Creating…" : "Create user"}
@@ -342,6 +351,7 @@ function UsersTab() {
       )}
 
       <Input
+        aria-label="Search users by name, email or role"
         placeholder="Search users by name, email or role…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -387,8 +397,10 @@ function UsersTab() {
                         u.roles.map((r) => (
                           <Badge key={r} variant="secondary" className="gap-1">
                             {displayRole(r)}
-                            {canManage && (
+                            {canManage && !isLocked(u) && (
                               <button
+                                aria-label={`Remove role ${displayRole(r)}`}
+                                title="Remove role"
                                 onClick={() =>
                                   removeRole.mutate({ id: u.id, role: r, currentRoles: u.roles })
                                 }
@@ -403,7 +415,7 @@ function UsersTab() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {canManage && (
+                    {canManage && !isLocked(u) && (
                       <Select
                         onValueChange={(v) =>
                           addRole.mutate({ id: u.id, role: v, currentRoles: u.roles })
@@ -425,7 +437,10 @@ function UsersTab() {
                     )}
                   </TableCell>
                   <TableCell className="text-right flex gap-1 justify-end">
-                    {canManage && (
+                    {canManage && isLocked(u) && (
+                      <span className="text-xs text-muted-foreground">Super admin — protected</span>
+                    )}
+                    {canManage && !isLocked(u) && (
                       <>
                         <Button
                           size="icon"
@@ -438,16 +453,20 @@ function UsersTab() {
                         >
                           <KeyRound className="h-4 w-4" />
                         </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => {
-                            if (confirm(`Delete ${u.email}? This cannot be undone.`))
-                              deleteUser.mutate(u.id);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
+                        {u.id !== me?.userId && (
+                          <Button
+                            aria-label={`Delete ${u.email}`}
+                            title="Delete user"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => {
+                              if (confirm(`Delete ${u.email}? This cannot be undone.`))
+                                deleteUser.mutate(u.id);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        )}
                       </>
                     )}
                   </TableCell>
@@ -480,14 +499,15 @@ function UsersTab() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>New temporary password</Label>
+              <Label htmlFor="field-users-482">New temporary password</Label>
               <div className="relative">
                 <Input
+                  id="field-users-482"
                   type={showResetPw ? "text" : "password"}
                   value={resetPw}
                   onChange={(e) => setResetPw(e.target.value)}
                   className="pr-10"
-                  minLength={6}
+                  minLength={8}
                 />
                 <button
                   type="button"
@@ -500,7 +520,7 @@ function UsersTab() {
             </div>
             <Button
               className="w-full"
-              disabled={resetPw.length < 6 || resetPassword.isPending}
+              disabled={resetPw.length < 8 || resetPassword.isPending}
               onClick={() => resetPassword.mutate()}
             >
               {resetPassword.isPending ? "Resetting…" : "Reset password"}
@@ -598,6 +618,8 @@ function RolesTab() {
 
   const permModules = [...new Set(permissions.map((p) => p.module))].sort();
   const rolePerms = new Set(selectedRole?.permissions.map((p) => p.id) ?? []);
+  // SUPER_ADMIN always has every permission server-side; its list is shown read-only.
+  const superAdminSelected = selectedRole?.name === "SUPER_ADMIN";
 
   const filteredRoles = roles.filter((r) => {
     const s = roleSearch.toLowerCase().trim();
@@ -662,6 +684,7 @@ function RolesTab() {
           </div>
           <div className="p-2 border-b">
             <Input
+              aria-label="Search roles"
               placeholder="Search roles…"
               value={roleSearch}
               onChange={(e) => setRoleSearch(e.target.value)}
@@ -694,6 +717,8 @@ function RolesTab() {
                   )}
                   {!r.isSystem && canManage && (
                     <Button
+                      aria-label="Delete record"
+                      title="Delete record"
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
@@ -745,6 +770,11 @@ function RolesTab() {
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium text-sm">
                   {displayRole(selectedRole.name)} — permissions
+                  {superAdminSelected && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Super admins always have every permission; this can't be changed.
+                    </span>
+                  )}
                 </p>
                 <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">
                   <button
@@ -769,6 +799,7 @@ function RolesTab() {
                   : "Check permissions to grant access. Changes save immediately."}
               </p>
               <Input
+                aria-label="Search"
                 placeholder="Search…"
                 value={rolePermSearch}
                 onChange={(e) => setRolePermSearch(e.target.value)}
@@ -815,7 +846,7 @@ function RolesTab() {
                         <Switch
                           checked={state !== "off"}
                           onCheckedChange={(checked) => togglePage(mod, checked)}
-                          disabled={!canManage || setRolePerms.isPending}
+                          disabled={!canManage || superAdminSelected || setRolePerms.isPending}
                         />
                       </div>
                     </div>
@@ -842,7 +873,7 @@ function RolesTab() {
                           <Checkbox
                             checked={rolePerms.has(p.id)}
                             onCheckedChange={() => togglePerm(p.id)}
-                            disabled={!canManage || setRolePerms.isPending}
+                            disabled={!canManage || superAdminSelected || setRolePerms.isPending}
                             className="mt-0.5"
                           />
                           <div>
@@ -874,6 +905,7 @@ function RolesTab() {
           </div>
           <div className="p-2 border-b">
             <Input
+              aria-label="Search permissions"
               placeholder="Search permissions…"
               value={registrySearch}
               onChange={(e) => setRegistrySearch(e.target.value)}
@@ -906,6 +938,8 @@ function RolesTab() {
                       </div>
                       {canManage && (
                         <Button
+                          aria-label="Delete record"
+                          title="Delete record"
                           size="icon"
                           variant="ghost"
                           className="h-6 w-6 shrink-0"

@@ -33,6 +33,57 @@ export interface AuthUser {
   selectedAcademicYearId?: string | null;
 }
 
+/** GET /profile/me: the signed-in user's own account plus linked staff / parent record. */
+export interface MyProfile {
+  account: {
+    id: string;
+    email: string;
+    fullName: string;
+    phone: string | null;
+    avatarUrl: string | null;
+    roles: string[];
+    createdAt: string | null;
+  };
+  staff?: {
+    id: string;
+    staffNo: string | null;
+    fullName: string;
+    gender: string | null;
+    dob: string | null;
+    phone: string | null;
+    address: string | null;
+    nextOfKin: string | null;
+    photoUrl: string | null;
+    roleCategory: string | null;
+    employmentType: string | null;
+    dateJoined: string | null;
+    contractEndDate: string | null;
+    qualifications: string | null;
+    isTeacher: boolean;
+    status: string | null;
+    bankName: string | null;
+    bankAccount: string | null; // masked server-side
+  };
+  classes: { id: string; name: string }[];
+  guardian?: {
+    id: string;
+    fullName: string;
+    relationship: string | null;
+    phone: string | null;
+    address: string | null;
+    occupation: string | null;
+  };
+  children?: { id: string; fullName: string; admissionNo: string | null; className: string | null }[];
+}
+
+export interface MyProfileUpdate {
+  phone?: string;
+  address?: string;
+  nextOfKin?: string;
+  occupation?: string;
+  photoUrl?: string;
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -103,6 +154,9 @@ export const api = {
     register: (data: { email: string; password: string; fullName: string; roles?: string[] }) =>
       post<AuthUser & { token: string }>("/auth/register", data),
     changePassword: (password: string) => post<void>("/auth/change-password", { password }),
+    me: () => get<AuthUser & { token: string }>("/auth/me"),
+    profile: () => get<MyProfile>("/profile/me"),
+    updateProfile: (data: MyProfileUpdate) => put<MyProfile>("/profile/me", data),
     // Persists the app-wide year switcher (dashboard + header) against the logged-in
     // account, so the choice follows them across devices/logins. Pass undefined to clear
     // the saved preference (falls back to the current academic year).

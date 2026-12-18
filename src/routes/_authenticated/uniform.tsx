@@ -53,7 +53,7 @@ function UniformPage() {
         title="Uniform"
         description="Uniform, P.E. attire and other school-wear — sold and invoiced to a pupil's account"
       />
-      <div className="p-6 space-y-6">
+      <div className="workspace-page p-6 space-y-6">
         <Summary />
         <Tabs defaultValue="sales">
           <TabsList>
@@ -181,16 +181,18 @@ function Catalog() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Name</Label>
+                <Label htmlFor="field-uniform-183">Name</Label>
                 <Input
+                  id="field-uniform-183"
                   value={f.name}
                   onChange={(e) => setF({ ...f, name: e.target.value })}
                   placeholder="e.g. Jersey"
                 />
               </div>
               <div>
-                <Label>Price</Label>
+                <Label htmlFor="field-uniform-191">Price</Label>
                 <Input
+                  id="field-uniform-191"
                   type="number"
                   min="0"
                   step="0.01"
@@ -219,12 +221,17 @@ function Catalog() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Name</Label>
-                <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+                <Label htmlFor="field-uniform-221">Name</Label>
+                <Input
+                  id="field-uniform-221"
+                  value={f.name}
+                  onChange={(e) => setF({ ...f, name: e.target.value })}
+                />
               </div>
               <div>
-                <Label>Price</Label>
+                <Label htmlFor="field-uniform-225">Price</Label>
                 <Input
+                  id="field-uniform-225"
                   type="number"
                   min="0"
                   step="0.01"
@@ -267,6 +274,8 @@ function Catalog() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button
+                            aria-label="Edit record"
+                            title="Edit record"
                             size="icon"
                             variant="ghost"
                             onClick={() => {
@@ -277,6 +286,8 @@ function Catalog() {
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button
+                            aria-label="Delete record"
+                            title="Delete record"
                             size="icon"
                             variant="ghost"
                             onClick={() => {
@@ -370,9 +381,9 @@ function Sales() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Item</Label>
+                <Label htmlFor="field-uniform-372">Item</Label>
                 <Select value={f.itemId} onValueChange={(v) => setF({ ...f, itemId: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger id="field-uniform-372">
                     <SelectValue placeholder="Choose item" />
                   </SelectTrigger>
                   <SelectContent>
@@ -385,9 +396,9 @@ function Sales() {
                 </Select>
               </div>
               <div>
-                <Label>Pupil</Label>
+                <Label htmlFor="field-uniform-387">Pupil</Label>
                 <Select value={f.pupilId} onValueChange={(v) => setF({ ...f, pupilId: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger id="field-uniform-387">
                     <SelectValue placeholder="Choose pupil" />
                   </SelectTrigger>
                   <SelectContent>
@@ -404,8 +415,9 @@ function Sales() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Quantity</Label>
+                  <Label htmlFor="field-uniform-406">Quantity</Label>
                   <Input
+                    id="field-uniform-406"
                     type="number"
                     min="1"
                     value={f.quantity}
@@ -413,16 +425,18 @@ function Sales() {
                   />
                 </div>
                 <div>
-                  <Label>Total</Label>
+                  <Label htmlFor="field-uniform-415">Total</Label>
                   <Input
+                    id="field-uniform-415"
                     disabled
                     value={money((selected?.amount ?? 0) * Number(f.quantity || 0))}
                   />
                 </div>
               </div>
               <div>
-                <Label>Notes (optional)</Label>
+                <Label htmlFor="field-uniform-423">Notes (optional)</Label>
                 <Input
+                  id="field-uniform-423"
                   value={f.notes}
                   onChange={(e) => setF({ ...f, notes: e.target.value })}
                   placeholder="e.g. Size 32"
@@ -444,7 +458,6 @@ function Sales() {
           </DialogContent>
         </Dialog>
       )}
-
 
       <Card>
         <CardContent className="p-0">

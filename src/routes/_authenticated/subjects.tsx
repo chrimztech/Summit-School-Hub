@@ -6,8 +6,22 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, School, Users, BookMarked } from "lucide-react";
 import { toast } from "sonner";
@@ -27,51 +41,114 @@ function Subjects() {
   const [viewing, setViewing] = useState<Subject | null>(null);
   const { data = [] } = useQuery({ queryKey: ["subjects"], queryFn: () => api.subjects.list() });
   const create = useMutation({
-    mutationFn: (f: { name: string; code?: string }) => api.subjects.create({ name: f.name, code: f.code || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["subjects"] }); toast.success("Subject added"); setOpen(false); },
+    mutationFn: (f: { name: string; code?: string }) =>
+      api.subjects.create({ name: f.name, code: f.code || undefined }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["subjects"] });
+      toast.success("Subject added");
+      setOpen(false);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const update = useMutation({
-    mutationFn: ({ id, ...f }: { id: string; name: string; code?: string }) => api.subjects.update(id, { name: f.name, code: f.code || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["subjects"] }); toast.success("Subject updated"); setEditing(null); },
+    mutationFn: ({ id, ...f }: { id: string; name: string; code?: string }) =>
+      api.subjects.update(id, { name: f.name, code: f.code || undefined }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["subjects"] });
+      toast.success("Subject updated");
+      setEditing(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.subjects.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["subjects"] }); toast.success("Deleted"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["subjects"] });
+      toast.success("Deleted");
+    },
     onError: (e: any) => toast.error(e.message),
   });
   return (
     <>
-      <PageHeader title="Subjects" actions={
-        canManage ? (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" /> Add subject</Button></DialogTrigger>
-            <DialogContent>
-              <SubjectForm onSubmit={(f) => create.mutate(f)} />
-            </DialogContent>
-          </Dialog>
-        ) : undefined
-      } />
-      <div className="p-6">
+      <PageHeader
+        title="Subjects"
+        actions={
+          canManage ? (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-1" /> Add subject
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <SubjectForm onSubmit={(f) => create.mutate(f)} />
+              </DialogContent>
+            </Dialog>
+          ) : undefined
+        }
+      />
+      <div className="workspace-page p-6">
         <div className="rounded-lg border bg-card">
           <Table>
-            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Code</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
-              {data.length === 0 ? <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">No subjects yet.</TableCell></TableRow>
-                : data.map((s) => (
+              {data.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                    No subjects yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                data.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-medium">
-                      <button type="button" className="hover:underline text-left" onClick={() => setViewing(s)}>{s.name}</button>
+                      <button
+                        type="button"
+                        className="hover:underline text-left"
+                        onClick={() => setViewing(s)}
+                      >
+                        {s.name}
+                      </button>
                     </TableCell>
                     <TableCell>{s.code ?? "—"}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => setViewing(s)}><BookMarked className="h-4 w-4" /></Button>
-                      {canManage && <Button variant="ghost" size="icon" onClick={() => setEditing(s)}><Pencil className="h-4 w-4" /></Button>}
-                      {canManage && <Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${s.name}?`)) remove.mutate(s.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
+                      <Button variant="ghost" size="icon" onClick={() => setViewing(s)}>
+                        <BookMarked className="h-4 w-4" />
+                      </Button>
+                      {canManage && (
+                        <Button
+                          aria-label="Edit record"
+                          title="Edit record"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setEditing(s)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {canManage && (
+                        <Button
+                          aria-label="Delete record"
+                          title="Delete record"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            if (confirm(`Delete ${s.name}?`)) remove.mutate(s.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
-                ))}
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -80,7 +157,10 @@ function Subjects() {
       {editing && (
         <Dialog open onOpenChange={() => setEditing(null)}>
           <DialogContent>
-            <SubjectForm initial={editing} onSubmit={(f) => update.mutate({ id: editing.id, ...f })} />
+            <SubjectForm
+              initial={editing}
+              onSubmit={(f) => update.mutate({ id: editing.id, ...f })}
+            />
           </DialogContent>
         </Dialog>
       )}
@@ -89,7 +169,14 @@ function Subjects() {
         <Dialog open onOpenChange={() => setViewing(null)}>
           <SubjectDetailDialog
             subject={viewing}
-            onEdit={canManage ? () => { setEditing(viewing); setViewing(null); } : undefined}
+            onEdit={
+              canManage
+                ? () => {
+                    setEditing(viewing);
+                    setViewing(null);
+                  }
+                : undefined
+            }
           />
         </Dialog>
       )}
@@ -98,8 +185,14 @@ function Subjects() {
 }
 
 function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: () => void }) {
-  const { data: timetable = [] } = useQuery({ queryKey: ["timetable-all"], queryFn: () => api.timetable.list() });
-  const { data: homework = [] } = useQuery({ queryKey: ["homework"], queryFn: () => api.homework.list() });
+  const { data: timetable = [] } = useQuery({
+    queryKey: ["timetable-all"],
+    queryFn: () => api.timetable.list(),
+  });
+  const { data: homework = [] } = useQuery({
+    queryKey: ["homework"],
+    queryFn: () => api.homework.list(),
+  });
 
   const classesTaught = useMemo(() => {
     const map = new Map<string, { name: string; teachers: Set<string> }>();
@@ -129,7 +222,12 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
             {subject.name}
             {subject.code && <Badge variant="outline">{subject.code}</Badge>}
           </span>
-          {onEdit && <Button variant="outline" size="sm" onClick={onEdit}><Pencil className="h-3.5 w-3.5 mr-1.5" />Edit</Button>}
+          {onEdit && (
+            <Button variant="outline" size="sm" onClick={onEdit}>
+              <Pencil className="h-3.5 w-3.5 mr-1.5" />
+              Edit
+            </Button>
+          )}
         </DialogTitle>
       </DialogHeader>
 
@@ -142,16 +240,25 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
         <div>
           <Label className="mb-1.5 block">Classes &amp; teachers</Label>
           {classesTaught.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Not yet scheduled for any class on the timetable.</p>
+            <p className="text-sm text-muted-foreground">
+              Not yet scheduled for any class on the timetable.
+            </p>
           ) : (
             <div className="rounded-lg border">
               <Table>
-                <TableHeader><TableRow><TableHead>Class</TableHead><TableHead>Teacher(s)</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Class</TableHead>
+                    <TableHead>Teacher(s)</TableHead>
+                  </TableRow>
+                </TableHeader>
                 <TableBody>
                   {classesTaught.map((c) => (
                     <TableRow key={c.name}>
                       <TableCell className="font-medium">{c.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{c.teachers.size ? [...c.teachers].join(", ") : "— Unassigned —"}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {c.teachers.size ? [...c.teachers].join(", ") : "— Unassigned —"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -178,16 +285,42 @@ function MetaStat({ icon: Icon, label, value }: { icon: any; label: string; valu
   );
 }
 
-function SubjectForm({ onSubmit, initial }: { onSubmit: (f: { name: string; code?: string }) => void; initial?: Subject }) {
+function SubjectForm({
+  onSubmit,
+  initial,
+}: {
+  onSubmit: (f: { name: string; code?: string }) => void;
+  initial?: Subject;
+}) {
   const [f, setF] = useState({ name: initial?.name ?? "", code: initial?.code ?? "" });
   return (
     <>
-      <DialogHeader><DialogTitle>{initial ? "Edit subject" : "New subject"}</DialogTitle></DialogHeader>
+      <DialogHeader>
+        <DialogTitle>{initial ? "Edit subject" : "New subject"}</DialogTitle>
+      </DialogHeader>
       <div className="space-y-3">
-        <div><Label>Name</Label><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-        <div><Label>Code</Label><Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></div>
+        <div>
+          <Label htmlFor="field-subjects-186">Name</Label>
+          <Input
+            id="field-subjects-186"
+            value={f.name}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="field-subjects-187">Code</Label>
+          <Input
+            id="field-subjects-187"
+            value={f.code}
+            onChange={(e) => setF({ ...f, code: e.target.value })}
+          />
+        </div>
       </div>
-      <DialogFooter><Button onClick={() => onSubmit(f)} disabled={!f.name}>Save</Button></DialogFooter>
+      <DialogFooter>
+        <Button onClick={() => onSubmit(f)} disabled={!f.name}>
+          Save
+        </Button>
+      </DialogFooter>
     </>
   );
 }

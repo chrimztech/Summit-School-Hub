@@ -1,5 +1,9 @@
 ﻿import type { ReactNode } from "react";
 
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ChevronRight, LayoutGrid } from "lucide-react";
+import { getModuleInfo } from "@/lib/navigation";
+
 export function PageHeader({
   title,
   description,
@@ -9,28 +13,31 @@ export function PageHeader({
   description?: string;
   actions?: ReactNode;
 }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const module = getModuleInfo(pathname);
+  const Icon = module.icon;
   return (
-    <header className="no-print px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="h-px w-5 bg-brand-copper" />
-            <span className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-              School workspace
-            </span>
+    <header className="page-heading no-print">
+      <nav aria-label="Breadcrumb" className="page-breadcrumb">
+        <Link to="/dashboard" aria-label="School overview">
+          <LayoutGrid className="h-3.5 w-3.5" />
+        </Link>
+        <ChevronRight className="h-3 w-3 opacity-50" />
+        <span>{module.group}</span>
+        <ChevronRight className="h-3 w-3 opacity-50" />
+        <span aria-current="page">{title}</span>
+      </nav>
+      <div className="page-heading-row">
+        <div className="page-heading-copy">
+          <span className="page-heading-icon">
+            <Icon className="h-6 w-6" strokeWidth={1.65} />
+          </span>
+          <div className="min-w-0">
+            <h1>{title}</h1>
+            <p>{description || module.description}</p>
           </div>
-          <h1 className="font-display text-[2rem] font-semibold leading-none tracking-tight text-foreground sm:text-[2.2rem]">
-            {title}
-          </h1>
-          {description && (
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {description}
-            </p>
-          )}
         </div>
-        {actions && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
-        )}
+        {actions && <div className="page-heading-actions">{actions}</div>}
       </div>
     </header>
   );
