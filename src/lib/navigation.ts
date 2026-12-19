@@ -39,6 +39,7 @@ import {
   Inbox,
   Shirt,
   type LucideIcon,
+  Trophy,
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { moduleDescriptions } from "@/lib/module-descriptions";
@@ -112,6 +113,12 @@ export const GROUPS: NavGroup[] = [
         label: "Promotions",
         icon: ArrowUpCircle,
         permission: "promotions:manage",
+      },
+      {
+        to: "/activities",
+        label: "Activities & clubs",
+        icon: Trophy,
+        permission: ["activities:view", "activities:manage"],
       },
     ],
   },
@@ -212,11 +219,32 @@ export const GROUPS: NavGroup[] = [
 
 const PARENT_ONLY = ["/dashboard", "/portal", "/announcements", "/calendar", "/meetings"];
 
-export function getVisibleNavigation(roles: string[], permissions: string[]) {
+/** Screens that can never be hidden (also enforced by the backend). */
+export const UNHIDEABLE_MODULES = ["/dashboard", "/portal", "/settings", "/users"];
+
+/** Every module in the workspace, grouped, for the "Modules" settings screen. */
+export function getAllModules() {
+  return GROUPS.map((group) => ({
+    label: group.label || "Workspace",
+    items: group.items.map(({ to, label, icon }) => ({
+      to,
+      label,
+      icon,
+      locked: UNHIDEABLE_MODULES.includes(to),
+    })),
+  }));
+}
+
+export function getVisibleNavigation(
+  roles: string[],
+  permissions: string[],
+  hiddenModules: string[] = [],
+) {
   const parentOnly = roles.length > 0 && roles.every((role) => role === "PARENT");
   return GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => {
+      if (hiddenModules.includes(item.to) && !UNHIDEABLE_MODULES.includes(item.to)) return false;
       if (parentOnly) return PARENT_ONLY.includes(item.to);
       if (item.roles && !item.roles.some((role) => roles.includes(role))) return false;
       return hasPermission(permissions, item.permission);

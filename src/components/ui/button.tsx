@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
+import MaterialButton from "@mui/material/Button";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
@@ -34,7 +35,9 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  extends
+    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color">,
+    VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 
@@ -53,7 +56,6 @@ const DOUBLE_CLICK_GUARD_MS = 350;
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, onClick, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
     const lastClickRef = React.useRef(0);
     const handleClick = React.useCallback(
       (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -69,10 +71,36 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       },
       [onClick],
     );
+    if (asChild)
+      return (
+        <Slot
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          onClick={onClick ? handleClick : undefined}
+          {...props}
+        />
+      );
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+      <MaterialButton
         ref={ref}
+        variant={
+          variant === "outline"
+            ? "outlined"
+            : variant === "ghost" || variant === "link"
+              ? "text"
+              : "contained"
+        }
+        color={
+          variant === "destructive" ? "error" : variant === "secondary" ? "secondary" : "primary"
+        }
+        size={size === "sm" ? "small" : size === "lg" ? "large" : "medium"}
+        className={cn(
+          "workspace-button",
+          size === "icon" && "h-10 w-10 min-w-10 p-0",
+          variant === "link" && "underline-offset-4 hover:underline",
+          className,
+        )}
+        type={props.type ?? "submit"}
         onClick={onClick ? handleClick : undefined}
         {...props}
       />

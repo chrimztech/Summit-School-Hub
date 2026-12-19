@@ -1,8 +1,10 @@
+@layer theme, base, mui, components, utilities;
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
 @import "./brand.css";
 @import "./workspace.css";
+@import "./material.css";
 
 @custom-variant dark (&:is(.dark *));
 

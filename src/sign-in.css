@@ -202,6 +202,27 @@
   border-color: var(--school-forest-hover);
   box-shadow: 0 0 0 5px #173f350b;
 }
+.school-login .MuiOutlinedInput-root {
+  border-radius: 12px;
+  background: var(--school-white);
+  color: var(--school-forest);
+}
+.school-login .MuiOutlinedInput-root input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  box-sizing: border-box;
+}
+.school-login .MuiOutlinedInput-notchedOutline {
+  border-color: var(--school-line);
+}
+.school-login .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--school-forest-hover);
+}
+.school-login .MuiOutlinedInput-root.Mui-focused {
+  box-shadow: 0 0 0 4px #173f350d;
+}
 .school-login-password {
   position: relative;
 }

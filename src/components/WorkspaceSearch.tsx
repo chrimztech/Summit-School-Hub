@@ -3,6 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, CornerDownLeft, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { getVisibleNavigation } from "@/lib/navigation";
+import { useHiddenModules } from "@/lib/modules";
 import { moduleDescriptions } from "@/lib/module-descriptions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -16,7 +17,11 @@ export function WorkspaceSearch() {
   const [recentPaths, setRecentPaths] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const groups = useMemo(() => getVisibleNavigation(roles, permissions), [roles, permissions]);
+  const hiddenModules = useHiddenModules();
+  const groups = useMemo(
+    () => getVisibleNavigation(roles, permissions, hiddenModules),
+    [roles, permissions, hiddenModules],
+  );
   const allItems = useMemo(
     () =>
       groups.flatMap((group) =>

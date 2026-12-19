@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth";
 import { AcademicYearProvider } from "@/lib/academicYear";
 import { Toaster } from "@/components/ui/sonner";
+import { MaterialThemeProvider } from "@/components/MaterialThemeProvider";
 
 function NotFoundComponent() {
   return (
@@ -124,12 +125,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AcademicYearProvider>
-          <Outlet />
-          <Toaster richColors position="top-right" />
-        </AcademicYearProvider>
-      </AuthProvider>
+      <MaterialThemeProvider>
+        <AuthProvider>
+          <AcademicYearProvider>
+            <Outlet />
+            <Toaster richColors position="top-right" />
+          </AcademicYearProvider>
+        </AuthProvider>
+      </MaterialThemeProvider>
     </QueryClientProvider>
   );
 }

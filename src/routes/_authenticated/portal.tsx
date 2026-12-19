@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ActivitiesOnReport, PupilActivitiesPanel } from "@/components/PupilActivitiesPanel";
 import {
   Dialog,
   DialogContent,
@@ -217,6 +218,7 @@ function ParentPortal() {
             <TabsTrigger value="homework">Homework</TabsTrigger>
             <TabsTrigger value="fees">Fees</TabsTrigger>
             <TabsTrigger value="performance">Performance</TabsTrigger>
+            <TabsTrigger value="activities">Activities</TabsTrigger>
             <TabsTrigger value="notices">Notices</TabsTrigger>
           </TabsList>
 
@@ -632,6 +634,11 @@ function ParentPortal() {
             <PerformanceTab pupils={pupils} />
           </TabsContent>
 
+          {/* ── Activities ── */}
+          <TabsContent value="activities">
+            <ChildActivitiesTab />
+          </TabsContent>
+
           {/* ── Notices ── */}
           <TabsContent value="notices">
             <Card className="mt-3">
@@ -660,6 +667,39 @@ function ParentPortal() {
       </div>
       {receiptFor && <ReceiptPrint payment={receiptFor} onClose={() => setReceiptFor(null)} />}
     </>
+  );
+}
+
+function ChildActivitiesTab() {
+  const { data: children = [], isLoading } = useQuery({
+    queryKey: ["pupil-activities", "my-children"],
+    queryFn: () => api.activities.myChildren(),
+  });
+  if (isLoading) return <p className="mt-3 text-sm text-muted-foreground">Loading…</p>;
+  if (children.length === 0)
+    return (
+      <Card className="mt-3">
+        <CardContent className="pt-5">
+          <EmptyState message="No children linked to your account." />
+        </CardContent>
+      </Card>
+    );
+  return (
+    <div className="mt-3 space-y-4">
+      {children.map((c) => (
+        <Card key={c.id}>
+          <CardContent className="pt-5">
+            <p className="mb-4 text-base font-bold">
+              {c.fullName}
+              {c.className && (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">{c.className}</span>
+              )}
+            </p>
+            <PupilActivitiesPanel data={c} />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }
 
@@ -876,6 +916,10 @@ function ParentReportCardView({ report }: { report: ParentReportCard }) {
 }
 
 function ParentReportCardPrint({ school, report }: { school: any; report: ParentReportCard }) {
+  const { data: termActivities = [] } = useQuery({
+    queryKey: ["rc-activities", "my-children", report.termId],
+    queryFn: () => api.activities.myChildren(report.termId),
+  });
   const att = report.attendance;
   return (
     <div className="p-8 font-sans text-black text-xs leading-snug">
@@ -1026,6 +1070,8 @@ function ParentReportCardPrint({ school, report }: { school: any; report: Parent
           </p>
         </div>
       </div>
+
+      <ActivitiesOnReport data={termActivities.find((c) => c.id === report.pupilId)} />
 
       {(report.classTeacherRemark || report.headTeacherRemark) && (
         <div className="grid grid-cols-2 gap-3 mb-5">

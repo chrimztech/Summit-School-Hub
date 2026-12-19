@@ -14,6 +14,7 @@ export const moduleDescriptions: Record<string, string> = {
   exams: "Organise assessments, schedules and the next steps in every learner’s progress.",
   marks: "Record assessment scores and keep academic progress up to date.",
   "report-cards": "Turn academic progress into clear reports for learners and families.",
+  activities: "Sports, clubs and facilities: who takes part, registers and the wins worth celebrating.",
   promotions: "Prepare the next chapter while keeping each learner’s academic history intact.",
   fees: "A clear view of invoices, payments and the balances that need attention.",
   accounts: "Understand money coming in, going out and where your school stands.",

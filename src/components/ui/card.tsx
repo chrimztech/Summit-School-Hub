@@ -1,10 +1,12 @@
 import * as React from "react";
+import Paper from "@mui/material/Paper";
 
 import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div
+    <Paper
+      elevation={0}
       ref={ref}
       className={cn(
         "workspace-card rounded-2xl border border-border/70 bg-card text-card-foreground shadow-sm",

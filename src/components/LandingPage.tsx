@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import "@/landing.css";
+import MaterialButton from "@mui/material/Button";
 
 const values = [
   {
@@ -173,9 +174,13 @@ export default function LandingPage() {
           <nav aria-label="School website" className="academy-desktop-nav">
             {navigation}
           </nav>
-          <a href="#inquiries" className="academy-button academy-button-small academy-nav-enquire">
+          <MaterialButton
+            component="a"
+            href="#inquiries"
+            className="academy-button academy-button-small academy-nav-enquire"
+          >
             Enquire now <ArrowUpRight size={15} />
-          </a>
+          </MaterialButton>
           <button
             className="academy-menu-button"
             aria-label="Open school navigation"
@@ -222,9 +227,9 @@ export default function LandingPage() {
                   ". A place for curious minds, strong values and the confidence to become everything you can be."}
             </p>
             <div className="academy-hero-actions">
-              <a href="#inquiries" className="academy-button">
+              <MaterialButton component="a" href="#inquiries" className="academy-button">
                 Discover your next chapter <ArrowUpRight size={18} />
-              </a>
+              </MaterialButton>
               <a href="#about" className="academy-text-link">
                 Meet our school <ArrowRight size={17} />
               </a>
@@ -452,9 +457,13 @@ export default function LandingPage() {
                 <br />
                 We’re here to help you take the next step.
               </p>
-              <a className="academy-button academy-button-gold" href="#inquiries">
+              <MaterialButton
+                component="a"
+                className="academy-button academy-button-gold"
+                href="#inquiries"
+              >
                 Make an admissions enquiry <ArrowUpRight size={18} />
-              </a>
+              </MaterialButton>
             </div>
           </div>
         </section>
@@ -594,14 +603,14 @@ export default function LandingPage() {
                       : "Your message could not be sent. Please try again."}
                   </p>
                 )}
-                <button
+                <MaterialButton
                   className="academy-button"
                   type="submit"
                   disabled={submit.isPending || !form.fullName.trim() || !form.message.trim()}
                 >
                   {submit.isPending ? "Sending your enquiry…" : "Send your enquiry"}
                   <ArrowUpRight size={18} />
-                </button>
+                </MaterialButton>
                 <p className="academy-form-privacy">
                   <ShieldCheck size={14} />
                   Your details are shared with the school to respond to your enquiry.

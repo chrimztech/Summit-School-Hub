@@ -1,6 +1,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, RefreshCw, X } from "lucide-react";
+import IconButton from "@mui/material/IconButton";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
+import LinearProgress from "@mui/material/LinearProgress";
 import { Button } from "@/components/ui/button";
 
 export function WorkspaceFeedback() {
@@ -22,44 +26,46 @@ export function WorkspaceFeedback() {
   return (
     <>
       {fetching > 0 && (
-        <div
-          className="workspace-loading-bar no-print"
-          role="status"
+        <LinearProgress
+          className="workspace-mui-loading no-print"
+          color="secondary"
           aria-label="Updating workspace"
-        >
-          <span />
-        </div>
+        />
       )}
       {errorKey && errorKey !== dismissed && (
-        <div className="workspace-error-notice no-print" role="alert">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <div>
-            <strong>Some information couldn’t be loaded</strong>
-            <p>Please try again. If the problem continues, contact your school administrator.</p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={fetching > 0}
-            onClick={() =>
-              client.refetchQueries({
-                predicate: (query) =>
-                  query.getObserversCount() > 0 && query.state.status === "error",
-              })
-            }
-          >
-            <RefreshCw className={fetching ? "animate-spin" : ""} />
-            Try again
-          </Button>
-          <button
-            type="button"
-            aria-label="Dismiss loading error"
-            onClick={() => setDismissed(errorKey)}
-            className="rounded-lg p-2 hover:bg-destructive/10"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <Alert
+          severity="error"
+          variant="outlined"
+          className="workspace-mui-alert no-print"
+          icon={<AlertCircle size={20} />}
+          action={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={fetching > 0}
+                onClick={() =>
+                  client.refetchQueries({
+                    predicate: (query) =>
+                      query.getObserversCount() > 0 && query.state.status === "error",
+                  })
+                }
+              >
+                <RefreshCw className={fetching ? "animate-spin" : ""} /> Try again
+              </Button>
+              <IconButton
+                size="small"
+                aria-label="Dismiss loading error"
+                onClick={() => setDismissed(errorKey)}
+              >
+                <X size={16} />
+              </IconButton>
+            </>
+          }
+        >
+          <AlertTitle>Some information couldn’t be loaded</AlertTitle>
+          <p>Please try again. If the problem continues, contact your school administrator.</p>
+        </Alert>
       )}
     </>
   );

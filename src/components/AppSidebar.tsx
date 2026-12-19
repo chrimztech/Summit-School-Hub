@@ -46,6 +46,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { getVisibleNavigation } from "@/lib/navigation";
+import { useHiddenModules } from "@/lib/modules";
 import { DEFAULT_SCHOOL_NAME, SchoolMark, useSchoolBrand } from "@/components/SchoolBrand";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
@@ -68,7 +69,8 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
   const { roles, permissions, signOut, user } = useAuth();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
-  const groups = getVisibleNavigation(roles, permissions)
+  const hiddenModules = useHiddenModules();
+  const groups = getVisibleNavigation(roles, permissions, hiddenModules)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>

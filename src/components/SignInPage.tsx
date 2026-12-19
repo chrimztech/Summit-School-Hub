@@ -15,6 +15,9 @@ import {
 import { useAuth } from "@/lib/auth";
 import { DEFAULT_SCHOOL_NAME, SchoolMark, useSchoolBrand } from "@/components/SchoolBrand";
 import "@/sign-in.css";
+import MaterialButton from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import OutlinedInput from "@mui/material/OutlinedInput";
 
 const features = [
   {
@@ -136,7 +139,9 @@ export default function SignInPage() {
             <form onSubmit={signIn} aria-busy={busy}>
               <div>
                 <label htmlFor="school-login-identifier">Email or phone number</label>
-                <input
+                <OutlinedInput
+                  fullWidth
+                  suppressHydrationWarning
                   id="school-login-identifier"
                   name="identifier"
                   autoComplete="username"
@@ -150,7 +155,9 @@ export default function SignInPage() {
               <div>
                 <label htmlFor="school-login-password">Password</label>
                 <div className="school-login-password">
-                  <input
+                  <OutlinedInput
+                    fullWidth
+                    suppressHydrationWarning
                     id="school-login-password"
                     name="password"
                     type={showPassword ? "text" : "password"}
@@ -161,13 +168,14 @@ export default function SignInPage() {
                     onChange={(event) => setPassword(event.target.value)}
                     aria-describedby={error ? "school-login-error" : undefined}
                   />
-                  <button
+                  <IconButton
+                    suppressHydrationWarning
                     type="button"
                     onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
+                  </IconButton>
                 </div>
               </div>
               <div className="school-login-form-meta">
@@ -181,7 +189,13 @@ export default function SignInPage() {
                   {error}
                 </p>
               )}
-              <button className="school-login-submit" type="submit" disabled={busy}>
+              <MaterialButton
+                variant="contained"
+                suppressHydrationWarning
+                className="school-login-submit"
+                type="submit"
+                disabled={busy}
+              >
                 {busy ? (
                   <>
                     <span className="school-login-spinner" /> Signing you in…
@@ -191,7 +205,7 @@ export default function SignInPage() {
                     Sign in to your workspace <ArrowRight size={17} />
                   </>
                 )}
-              </button>
+              </MaterialButton>
             </form>
             {brand?.loginButtonLabel && brand.loginButtonUrl && (
               <a
@@ -235,20 +249,22 @@ export default function SignInPage() {
               <BookOpen size={15} /> Learn. <span /> Belong. <span /> Become.
             </div>
             <div className="school-login-feature-controls">
-              <button
+              <IconButton
+                suppressHydrationWarning
                 aria-label="Previous school feature"
                 onClick={() =>
                   setFeatureIndex((previous) => (previous + features.length - 1) % features.length)
                 }
               >
                 <ArrowLeft size={18} />
-              </button>
-              <button
+              </IconButton>
+              <IconButton
+                suppressHydrationWarning
                 aria-label="Next school feature"
                 onClick={() => setFeatureIndex((previous) => (previous + 1) % features.length)}
               >
                 <ArrowRight size={18} />
-              </button>
+              </IconButton>
               <span aria-label={"Feature " + (featureIndex + 1) + " of " + features.length}>
                 {String(featureIndex + 1).padStart(2, "0")}
                 <i />

@@ -1,4 +1,5 @@
-﻿import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { useHiddenModules } from "@/lib/modules";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type DashboardLink } from "@/lib/api";
@@ -36,6 +37,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import ButtonBase from "@mui/material/ButtonBase";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard" }] }),
@@ -86,6 +88,7 @@ function Dashboard() {
   const heroImage = school?.dashboardHeroImageUrl || school?.bannerUrl;
   const links = parseLinks(school?.dashboardLinks);
   const parentOnly = roles.length > 0 && roles.every((role) => role === "PARENT");
+  const hiddenModules = useHiddenModules();
   const shortcuts = parentOnly
     ? [
         {
@@ -130,7 +133,9 @@ function Dashboard() {
           icon: BookOpen,
           permission: "classes:view",
         },
-      ].filter((item) => hasPermission(permissions, item.permission));
+      ].filter(
+        (item) => hasPermission(permissions, item.permission) && !hiddenModules.includes(item.to),
+      );
 
   return (
     <>
@@ -211,13 +216,14 @@ function Dashboard() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {shortcuts.map((item) => (
-              <Link
+              <ButtonBase
+                component={Link}
                 key={item.to}
                 to={item.to}
                 className="module-link group rounded-xl border border-border bg-card p-5 shadow-sm"
               >
                 <div className="mb-5 flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/8 text-primary">
+                  <span className="module-link-icon flex h-10 w-10 items-center justify-center rounded-xl">
                     <item.icon className="h-5 w-5" />
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
@@ -226,7 +232,7 @@ function Dashboard() {
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>
-              </Link>
+              </ButtonBase>
             ))}
           </div>
         </section>

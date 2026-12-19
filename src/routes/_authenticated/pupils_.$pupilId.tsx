@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/EmptyState";
+import { PupilActivitiesPanel } from "@/components/PupilActivitiesPanel";
+import { useAuth, hasPermission } from "@/lib/auth";
 import { PayOnlineDialog } from "@/components/PayOnlineDialog";
 import { money } from "@/lib/format";
 import {
@@ -72,6 +74,14 @@ function PupilDetail() {
   const { data: promotions = [] } = useQuery({
     queryKey: ["pupil-promotions", pupilId],
     queryFn: () => api.promotions.history(pupilId),
+  });
+  const { permissions } = useAuth();
+  const canSeeActivities =
+    hasPermission(permissions, "activities:view") || hasPermission(permissions, "activities:manage");
+  const { data: activities } = useQuery({
+    queryKey: ["pupil-activities", pupilId],
+    queryFn: () => api.activities.forPupil(pupilId),
+    enabled: canSeeActivities,
   });
 
   if (isLoading) return <div className="p-6 text-muted-foreground">Loading…</div>;
@@ -157,6 +167,7 @@ function PupilDetail() {
             <TabsTrigger value="health">Health</TabsTrigger>
             <TabsTrigger value="discipline">Discipline</TabsTrigger>
             <TabsTrigger value="promotions">Promotion history</TabsTrigger>
+            {canSeeActivities && <TabsTrigger value="activities">Activities</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="overview">
@@ -391,6 +402,19 @@ function PupilDetail() {
             </Card>
           </TabsContent>
 
+          {canSeeActivities && (
+            <TabsContent value="activities">
+              <Card className="mt-3">
+                <CardContent className="pt-5">
+                  {activities ? (
+                    <PupilActivitiesPanel data={activities} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Loading…</p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
           <TabsContent value="promotions">
             <Card className="mt-3">
               <CardContent className="pt-5">

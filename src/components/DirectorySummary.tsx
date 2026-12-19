@@ -1,5 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import Paper from "@mui/material/Paper";
+import Avatar from "@mui/material/Avatar";
 
 export function DirectorySummary({
   items,
@@ -10,11 +12,15 @@ export function DirectorySummary({
 }) {
   return (
     <div className="directory-summary">
-      {items.map((item) => (
-        <div key={item.label}>
-          <span className="directory-summary-icon">
+      {items.map((item, index) => (
+        <Paper
+          elevation={0}
+          key={item.label}
+          className={`directory-summary-card directory-summary-tone-${index % 4}`}
+        >
+          <Avatar variant="rounded" className="directory-summary-icon">
             <item.icon size={20} strokeWidth={1.6} />
-          </span>
+          </Avatar>
           <div>
             <p>{item.label}</p>
             {loading ? (
@@ -23,7 +29,7 @@ export function DirectorySummary({
               <strong>{item.value.toLocaleString()}</strong>
             )}
           </div>
-        </div>
+        </Paper>
       ))}
     </div>
   );

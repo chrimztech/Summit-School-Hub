@@ -498,6 +498,48 @@ export const api = {
     },
   },
 
+  activities: {
+    list: (active?: boolean) => get<Activity[]>("/activities", { active }),
+    get: (id: string) => get<ActivityDetail>(`/activities/${id}`),
+    create: (data: ActivityInput) => post<Activity>("/activities", data),
+    update: (id: string, data: ActivityInput) => put<Activity>(`/activities/${id}`, data),
+    delete: (id: string) => del(`/activities/${id}`),
+    eligiblePupils: (id: string) => get<PupilBrief[]>(`/activities/${id}/eligible-pupils`),
+    enroll: (
+      id: string,
+      data: { pupilIds: string[]; role?: string; startDate?: string; notes?: string; bill?: boolean },
+    ) => post<EnrollResult>(`/activities/${id}/enrollments`, data),
+    updateEnrollment: (enrollmentId: string, data: { role?: string; notes?: string }) =>
+      patch<ActivityEnrollment>(`/activities/enrollments/${enrollmentId}`, data),
+    withdraw: (
+      enrollmentId: string,
+      data: { endDate?: string; removeUnpaidInvoice?: boolean } = {},
+    ) =>
+      post<ActivityEnrollment & { invoiceRemoved: boolean }>(
+        `/activities/enrollments/${enrollmentId}/withdraw`,
+        data,
+      ),
+    sessions: (id: string) => get<ActivitySessionSummary[]>(`/activities/${id}/sessions`),
+    register: (id: string, date: string) =>
+      get<ActivityRegister>(`/activities/${id}/register`, { date }),
+    saveRegister: (
+      id: string,
+      data: { date: string; notes?: string; records: { pupilId: string; status: string }[] },
+    ) => put<ActivityRegister>(`/activities/${id}/register`, data),
+    deleteSession: (sessionId: string) => del(`/activities/sessions/${sessionId}`),
+    achievements: (params: { pupilId?: string; activityId?: string; termId?: string } = {}) =>
+      get<ActivityAchievement[]>("/activities/achievements", params),
+    createAchievement: (data: AchievementInput) =>
+      post<ActivityAchievement>("/activities/achievements", data),
+    updateAchievement: (id: string, data: AchievementInput) =>
+      put<ActivityAchievement>(`/activities/achievements/${id}`, data),
+    deleteAchievement: (id: string) => del(`/activities/achievements/${id}`),
+    forPupil: (pupilId: string, termId?: string) =>
+      get<PupilActivities>(`/activities/pupil/${pupilId}`, { termId }),
+    report: (classId: string, termId?: string) =>
+      get<PupilActivities[]>("/activities/report", { classId, termId }),
+    myChildren: (termId?: string) => get<PupilActivities[]>("/activities/my-children", { termId }),
+  },
   uniform: {
     items: {
       list: () => get<FeeItem[]>("/uniform/items"),
@@ -599,6 +641,8 @@ export const api = {
   settings: {
     get: () => get<SchoolSettings>("/settings"),
     update: (data: Partial<SchoolSettings>) => put<SchoolSettings>("/settings", data),
+    updateHiddenModules: (hidden: string[]) =>
+      put<SchoolSettings>("/settings/modules", { hidden }),
     updateDashboard: (data: {
       heroHeading?: string;
       heroSubtext?: string;
@@ -824,6 +868,121 @@ export interface DashboardData {
   collectedThisMonth: number;
   recentAnnouncements: { id: string; title: string; createdAt: string }[];
 }
+// ── Activities & Clubs ──────────────────────────────────────────────
+export type ActivityCategory = "SPORT" | "CLUB" | "ARTS" | "ACADEMIC" | "FACILITY" | "OTHER";
+export type AchievementLevel =
+  "SCHOOL" | "ZONE" | "DISTRICT" | "PROVINCIAL" | "NATIONAL" | "INTERNATIONAL";
+export interface PupilBrief {
+  id: string;
+  fullName: string;
+  admissionNo: string | null;
+  classId: string | null;
+  className: string | null;
+}
+export interface Activity {
+  id: string;
+  name: string;
+  category: ActivityCategory;
+  description: string | null;
+  teacherId: string | null;
+  teacherName: string | null;
+  meetingDays: string[];
+  startTime: string | null;
+  endTime: string | null;
+  schedule: string | null;
+  venue: string | null;
+  capacity: number | null;
+  fee: number | null;
+  active: boolean;
+  classes: { id: string; name: string }[];
+  enrolledCount: number;
+  canManage: boolean;
+}
+export interface ActivityInput {
+  name: string;
+  category: ActivityCategory;
+  description?: string;
+  teacherId?: string | null;
+  meetingDays?: string[];
+  startTime?: string | null;
+  endTime?: string | null;
+  venue?: string;
+  capacity?: number | null;
+  fee?: number | null;
+  active?: boolean;
+  classIds?: string[];
+}
+export interface ActivityEnrollment {
+  id: string;
+  activityId: string;
+  activityName: string;
+  pupil: PupilBrief;
+  role: string;
+  startDate: string;
+  endDate: string | null;
+  status: "ACTIVE" | "WITHDRAWN";
+  notes: string | null;
+  invoice: { id: string; invoiceNo: string; total: number; paid: number; status: string } | null;
+  // present on pupil / parent / report views
+  schedule?: string | null;
+  venue?: string | null;
+  category?: ActivityCategory;
+  teacherName?: string | null;
+  sessionsMarked?: number;
+  sessionsPresent?: number;
+}
+export interface ActivityDetail extends Activity {
+  enrollments: ActivityEnrollment[];
+}
+export interface EnrollResult {
+  enrolled: ActivityEnrollment[];
+  skipped: { pupilId: string; name: string; reason: string }[];
+  amountBilled: number;
+}
+export interface ActivitySessionSummary {
+  id: string;
+  date: string;
+  notes: string | null;
+  present: number;
+  absent: number;
+  excused: number;
+}
+export interface ActivityRegister {
+  sessionId: string | null;
+  date: string;
+  notes: string | null;
+  rows: (PupilBrief & { status: "PRESENT" | "ABSENT" | "EXCUSED" | null })[];
+}
+export interface ActivityAchievement {
+  id: string;
+  pupil: PupilBrief;
+  activityId: string | null;
+  activityName: string | null;
+  termId: string | null;
+  termName: string | null;
+  title: string;
+  award: string | null;
+  level: AchievementLevel;
+  achievedOn: string | null;
+  description: string | null;
+  certificateUrl: string | null;
+}
+export interface AchievementInput {
+  pupilId: string;
+  activityId?: string | null;
+  termId?: string | null;
+  title: string;
+  award?: string;
+  level?: AchievementLevel;
+  achievedOn?: string;
+  description?: string;
+  certificateUrl?: string;
+}
+export interface PupilActivities extends PupilBrief {
+  enrollments: ActivityEnrollment[];
+  achievements: ActivityAchievement[];
+}
+
 export interface Pupil {
   id: string;
   admissionNo: string;
@@ -1350,6 +1509,8 @@ export interface TimetableSlot {
 export interface SchoolSettings {
   id: number;
   name: string;
+  /** Route paths of modules an administrator has hidden, e.g. ["/canteen", "/uniform"]. */
+  hiddenModules?: string[];
   motto?: string;
   address?: string;
   phone?: string;

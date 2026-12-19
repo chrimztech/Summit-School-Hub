@@ -23,6 +23,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 
 export function ReportsWorkspace() {
   const { selectedYearId, selectedYear } = useAcademicYear();
@@ -186,7 +187,7 @@ export function ReportsWorkspace() {
               {cards
                 .filter((card) => card.group === section.key)
                 .map((card) => (
-                  <Card className="report-metric" key={card.label}>
+                  <Card className="report-metric" key={card.label} data-metric-group={section.key}>
                     <div className="flex items-center justify-between gap-3">
                       <span className="report-metric-icon">
                         <card.icon size={18} strokeWidth={1.7} />
@@ -231,16 +232,11 @@ export function ReportsWorkspace() {
                     {data && data.feesBilled > 0 ? collectionRate.toFixed(1) + "%" : "—"}
                   </strong>
                 </div>
-                <div
-                  className="report-progress-track"
-                  role="progressbar"
+                <Progress
+                  className="mt-5"
                   aria-label="Fee collection progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(100, Math.max(0, collectionRate)))}
-                >
-                  <span style={{ width: Math.min(100, Math.max(0, collectionRate)) + "%" }} />
-                </div>
+                  value={Math.min(100, Math.max(0, collectionRate))}
+                />
               </Card>
             )}
           </section>

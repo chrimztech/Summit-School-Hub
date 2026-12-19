@@ -8,7 +8,9 @@ import { WorkspaceSearch } from "@/components/WorkspaceSearch";
 import { WorkspaceAccountMenu } from "@/components/WorkspaceAccountMenu";
 import { AcademicYearNotice } from "@/components/AcademicYearNotice";
 import { WorkspaceFeedback } from "@/components/WorkspaceFeedback";
-import { getModuleInfo } from "@/lib/navigation";
+import { getModuleInfo, UNHIDEABLE_MODULES } from "@/lib/navigation";
+import { moduleOf, useHiddenModules } from "@/lib/modules";
+import { toast } from "sonner";
 import { YearSwitcher } from "@/components/YearSwitcher";
 import { useAuth } from "@/lib/auth";
 import { DEFAULT_SCHOOL_NAME, SchoolMark, useSchoolBrand } from "@/components/SchoolBrand";
@@ -80,6 +82,17 @@ function AuthedShell() {
       navigate({ to: "/portal", replace: true });
     }
   }, [user, loading, roles, pathname, navigate]);
+
+  // A module an administrator has hidden can't be reached by a bookmark or typed URL either.
+  const hiddenModules = useHiddenModules();
+  useEffect(() => {
+    if (!user || loading) return;
+    const mod = moduleOf(pathname);
+    if (hiddenModules.includes(mod) && !UNHIDEABLE_MODULES.includes(mod)) {
+      toast.info("That module has been hidden by your administrator.");
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [user, loading, pathname, hiddenModules, navigate]);
 
   useEffect(() => {
     setSidebarOpen(false);

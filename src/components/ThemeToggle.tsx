@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 
 type Theme = "light" | "dark";
 
@@ -25,18 +27,19 @@ export function ThemeToggle() {
   const dark = theme === "dark";
 
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      className="group inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-card/70 text-muted-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:text-foreground hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      aria-label={dark ? "Use light theme" : "Use dark theme"}
-      title={dark ? "Use light theme" : "Use dark theme"}
-    >
-      {dark ? (
-        <Sun className="h-[17px] w-[17px] transition-transform group-hover:rotate-12" />
-      ) : (
-        <Moon className="h-[17px] w-[17px] transition-transform group-hover:-rotate-12" />
-      )}
-    </button>
+    <Tooltip title={dark ? "Use light theme" : "Use dark theme"}>
+      <IconButton
+        type="button"
+        onClick={() => setTheme(dark ? "light" : "dark")}
+        className="group inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-card/70 text-muted-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:text-foreground hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        aria-label={dark ? "Use light theme" : "Use dark theme"}
+      >
+        {dark ? (
+          <Sun className="h-[17px] w-[17px] transition-transform group-hover:rotate-12" />
+        ) : (
+          <Moon className="h-[17px] w-[17px] transition-transform group-hover:-rotate-12" />
+        )}
+      </IconButton>
+    </Tooltip>
   );
 }

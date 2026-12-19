@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { api, type Mark, type Pupil } from "@/lib/api";
+import { api, type Mark, type Pupil, type PupilActivities } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -40,6 +40,7 @@ import { gradeFor, DEFAULT_BANDS } from "@/lib/grading";
 import { useAuth, ADMIN_ROLES, hasAny, isClassScopedTeacher } from "@/lib/auth";
 import { useAcademicYear } from "@/lib/academicYear";
 import { PrintOverlay, DocHeader, useSchool } from "@/components/PrintableDoc";
+import { ActivitiesOnReport } from "@/components/PupilActivitiesPanel";
 
 export const Route = createFileRoute("/_authenticated/report-cards")({
   head: () => ({ meta: [{ title: "Report cards" }] }),
@@ -512,6 +513,30 @@ function ReportCardTab({
 
   const ready = !!pupilId && !!termId && !!pupil && !!selectedTerm;
 
+  // Co-curricular activities & achievements for the term, printed on the card when present.
+  // Staff read them per class (report_cards:view is enough); parents only ever their own children.
+  const singleClassId = pupil?.schoolClass?.id ?? "";
+  const { data: rcActivitiesSingle = [] } = useQuery({
+    queryKey: ["rc-activities", singleClassId, termId],
+    enabled: !isParentOnly && !!singleClassId && !!termId,
+    queryFn: () => api.activities.report(singleClassId, termId),
+  });
+  const { data: rcActivitiesBatch = [] } = useQuery({
+    queryKey: ["rc-activities", batchClassId, termId],
+    enabled: !isParentOnly && batchOpen && !!batchClassId && !!termId,
+    queryFn: () => api.activities.report(batchClassId, termId),
+  });
+  const { data: rcActivitiesParent = [] } = useQuery({
+    queryKey: ["rc-activities", "my-children", termId],
+    enabled: isParentOnly && !!termId,
+    queryFn: () => api.activities.myChildren(termId),
+  });
+  const activitiesByPupil = useMemo(() => {
+    const m = new Map<string, PupilActivities>();
+    for (const x of [...rcActivitiesSingle, ...rcActivitiesBatch, ...rcActivitiesParent]) m.set(x.id, x);
+    return m;
+  }, [rcActivitiesSingle, rcActivitiesBatch, rcActivitiesParent]);
+
   return (
     <div className="space-y-5">
       {/* Selectors */}
@@ -845,6 +870,7 @@ function ReportCardTab({
             classSize={ranking.length}
             classTeacherRemark={classTeacherRemark}
             headTeacherRemark={headTeacherRemark}
+            activities={activitiesByPupil.get(pupil.id)}
           />
         </PrintOverlay>
       )}
@@ -871,6 +897,7 @@ function ReportCardTab({
                 classSize={batchRanked.length}
                 classTeacherRemark={batchRemarkQueries[i]?.data?.classTeacherRemark ?? ""}
                 headTeacherRemark={batchRemarkQueries[i]?.data?.headTeacherRemark ?? ""}
+                activities={activitiesByPupil.get(p.id)}
               />
             </div>
           ))}
@@ -892,6 +919,7 @@ function ReportCardPrint({
   classSize,
   classTeacherRemark,
   headTeacherRemark,
+  activities,
 }: any) {
   const classTeacher = pupil.schoolClass?.classTeacher;
   const rows: SubjectPivotRow[] = subjectRows;
@@ -1072,6 +1100,8 @@ function ReportCardPrint({
           </p>
         </div>
       </div>
+
+      <ActivitiesOnReport data={activities as PupilActivities | undefined} />
 
       {/* Remarks */}
       <div className="grid grid-cols-2 gap-3 mb-5">
