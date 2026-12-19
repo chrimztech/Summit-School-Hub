@@ -26,7 +26,7 @@ const features = [
       <>
         Great futures.
         <br />
-        Stronger connections.
+        <em>Stronger connections.</em>
       </>
     ),
     body: "The moments that matter in your child’s school life, brought together in one thoughtful space.",
@@ -40,7 +40,7 @@ const features = [
       <>
         Small milestones.
         <br />
-        Big possibilities.
+        <em>Big possibilities.</em>
       </>
     ),
     body: "Keep learning in focus with access to academic progress, report cards and school information.",
@@ -54,7 +54,7 @@ const features = [
       <>
         Less searching.
         <br />
-        More school life.
+        <em>More school life.</em>
       </>
     ),
     body: "From attendance to school updates, a connected workspace makes the everyday a little simpler.",
@@ -231,7 +231,7 @@ export default function SignInPage() {
           </section>
           <aside className="school-login-feature" aria-label="A connected school experience">
             <div className="school-login-campus" aria-hidden="true">
-              <img src="/campus-illustration.svg" alt="" />
+              <img src="/academy-campus-v2.jpg" alt="" />
             </div>
             <div className="school-login-feature-content" aria-live="polite" aria-atomic="true">
               <p className="school-login-eyebrow">{feature.kicker}</p>

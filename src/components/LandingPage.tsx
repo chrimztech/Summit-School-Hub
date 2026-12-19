@@ -105,6 +105,15 @@ export default function LandingPage() {
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const availableImages = images.filter((src) => !failedImages.includes(src));
   const currentImage = availableImages[slide % (availableImages.length || 1)];
+  // Rotate the hero photos on their own (every 6s), pausing while the visitor hovers or
+  // focuses the photo, and not at all for visitors who ask for reduced motion.
+  const [photoPaused, setPhotoPaused] = useState(false);
+  useEffect(() => {
+    if (availableImages.length < 2 || photoPaused) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setSlide((p) => p + 1), 6000);
+    return () => window.clearInterval(id);
+  }, [availableImages.length, photoPaused]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", message: "" });
@@ -246,16 +255,23 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="academy-hero-art">
-            <div className="academy-art-frame">
+            <div
+              className="academy-art-frame"
+              onMouseEnter={() => setPhotoPaused(true)}
+              onMouseLeave={() => setPhotoPaused(false)}
+              onFocus={() => setPhotoPaused(true)}
+              onBlur={() => setPhotoPaused(false)}
+            >
               <img
                 key={currentImage || "illustration"}
-                src={currentImage || "/campus-illustration.svg"}
+                src={currentImage || "/academy-campus-v2.jpg"}
                 alt={
                   currentImage
                     ? name + " school community"
-                    : "An illustrated school campus among green trees"
+                    : "An imagined school campus, illustrated for the academy"
                 }
                 fetchPriority="high"
+                className="animate-fade-in"
                 onError={() => {
                   if (currentImage) setFailedImages((previous) => [...previous, currentImage]);
                 }}
@@ -279,7 +295,7 @@ export default function LandingPage() {
                   >
                     <ChevronLeft size={18} />
                   </button>
-                  <span aria-live="polite">
+                  <span aria-live={photoPaused ? "polite" : "off"}>
                     {(slide % availableImages.length) + 1} / {availableImages.length}
                   </span>
                   <button
@@ -306,7 +322,9 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="academy-art-foot">
-              <span>Every learner. Every possibility.</span>
+              <span>
+                {currentImage ? "Every learner. Every possibility." : "Campus concept illustration"}
+              </span>
               <span>01 — THE BEGINNING</span>
             </div>
           </div>

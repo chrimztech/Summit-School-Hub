@@ -1,4 +1,5 @@
 ﻿import { useHiddenModules } from "@/lib/modules";
+import { PosterCarousel, parsePosters } from "@/components/PosterCarousel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ImageUploadField } from "@/components/ImageUploadField";
+import { DashboardAgenda } from "@/components/DashboardAgenda";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -35,9 +37,14 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Sparkles,
+  GraduationCap,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import ButtonBase from "@mui/material/ButtonBase";
+import { getModuleInfo, getVisibleNavigation } from "@/lib/navigation";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard" }] }),
@@ -85,11 +92,12 @@ function Dashboard() {
   });
 
   const firstName = (user?.fullName || user?.email || "").split(/[ @]/)[0];
-  const heroImage = school?.dashboardHeroImageUrl || school?.bannerUrl;
+  const dashboardPosters = parsePosters(school?.dashboardHeroImageUrl);
+  const posters = dashboardPosters.length ? dashboardPosters : parsePosters(school?.bannerUrl);
   const links = parseLinks(school?.dashboardLinks);
   const parentOnly = roles.length > 0 && roles.every((role) => role === "PARENT");
   const hiddenModules = useHiddenModules();
-  const shortcuts = parentOnly
+  const preferredShortcuts = parentOnly
     ? [
         {
           to: "/portal",
@@ -136,6 +144,21 @@ function Dashboard() {
       ].filter(
         (item) => hasPermission(permissions, item.permission) && !hiddenModules.includes(item.to),
       );
+  const availableModules = getVisibleNavigation(roles, permissions, hiddenModules)
+    .flatMap((group) => group.items)
+    .filter((item) => item.to !== "/dashboard");
+  const availablePaths = new Set(availableModules.map((item) => item.to));
+  const shortcuts = [
+    ...preferredShortcuts.filter((item) => availablePaths.has(item.to)),
+    ...availableModules.map((item) => ({
+      ...item,
+      description: getModuleInfo(item.to).description,
+    })),
+  ]
+    .filter(
+      (item, index, items) => items.findIndex((candidate) => candidate.to === item.to) === index,
+    )
+    .slice(0, 4);
 
   return (
     <>
@@ -153,7 +176,12 @@ function Dashboard() {
       />
 
       <div className="workspace-page space-y-6 p-4 sm:p-6 lg:px-8 lg:pb-8">
-        <YearSwitcher variant="full" />
+        <div className="dashboard-context-bar">
+          <p>
+            <Sparkles size={15} /> A little closer to everything that matters.
+          </p>
+          <YearSwitcher variant="inline" />
+        </div>
 
         {/* Welcome hero */}
         <div className="dashboard-welcome relative overflow-hidden rounded-2xl border border-white/10">
@@ -166,48 +194,77 @@ function Dashboard() {
             }}
           />
 
-          <div className="relative flex flex-col gap-6 px-7 py-8 sm:flex-row sm:items-center sm:justify-between">
-            {school?.logoUrl && (
-              <img
-                src={school.logoUrl}
-                alt=""
-                className="h-16 w-16 rounded-2xl object-contain bg-white/10 p-1.5 border border-white/15 shrink-0"
-              />
-            )}
-            <div className="min-w-0">
-              <p className="text-white/75 text-xs tracking-wide font-medium mb-3">{TODAY_LONG}</p>
-              <h2 className="text-white text-2xl sm:text-[1.875rem] font-semibold leading-tight tracking-tight">
-                {school?.dashboardHeroHeading ||
-                  `${greeting()}${firstName ? `, ${firstName}` : ""}!`}
-              </h2>
-              <p className="text-white/75 text-sm mt-2 leading-relaxed">
-                {school?.dashboardHeroSubtext ||
-                  `Welcome to ${school?.name ?? "the school workspace"}.`}
-              </p>
-              {school?.dashboardButtonUrl && school?.dashboardButtonLabel && (
-                <a
-                  href={school.dashboardButtonUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 mt-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2 text-xs font-medium text-white transition-colors"
-                >
-                  {school.dashboardButtonLabel} <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+          <div className="dashboard-hero-layout">
+            <div className="dashboard-hero-copy">
+              <div className="dashboard-hero-eyebrow">
+                <span />
+                YOUR SCHOOL DAY, CONNECTED
+              </div>
+              {school?.logoUrl && (
+                <img
+                  src={school.logoUrl}
+                  alt=""
+                  className="h-16 w-16 rounded-2xl object-contain bg-white/10 p-1.5 border border-white/15 shrink-0"
+                />
               )}
+              <div className="min-w-0">
+                <h2>
+                  {school?.dashboardHeroHeading ||
+                    `${greeting()}${firstName ? `, ${firstName}` : ""}!`}
+                </h2>
+                <p className="dashboard-hero-description">
+                  {school?.dashboardHeroSubtext ||
+                    `Welcome to ${school?.name ?? "your school workspace"}. Make space for a remarkable school day.`}
+                </p>
+                {school?.dashboardButtonUrl && school?.dashboardButtonLabel && (
+                  <a
+                    href={school.dashboardButtonUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 mt-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2 text-xs font-medium text-white transition-colors"
+                  >
+                    {school.dashboardButtonLabel} <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+              <div className="dashboard-hero-actions">
+                {!hiddenModules.includes("/calendar") && (
+                  <Link to="/calendar" className="dashboard-hero-button">
+                    <CalendarDays className="h-4 w-4" /> School calendar{" "}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+                <span>{roles[0]?.replace(/_/g, " ") || "School community"}</span>
+              </div>
             </div>
-            <Link
-              to="/calendar"
-              className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/20 sm:self-center"
-            >
-              <CalendarDays className="h-4 w-4" /> School calendar{" "}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="dashboard-hero-art" aria-hidden="true">
+              <div className="dashboard-hero-orbit" />
+              <div className="dashboard-campus-window">
+                <img src="/academy-campus-v2.jpg" alt="" />
+              </div>
+              <div className="dashboard-campus-badge">
+                <GraduationCap size={24} />
+                <div>
+                  <small>EVERY LEARNER.</small>
+                  <strong>Every possibility.</strong>
+                </div>
+              </div>
+              <div className="dashboard-hero-spark">✳</div>
+            </div>
+          </div>
+          <div className="dashboard-hero-footer">
+            <span>
+              <CalendarDays size={14} />
+              {TODAY_LONG}
+            </span>
+            <span>Learn. Belong. Become.</span>
           </div>
         </div>
 
         <section aria-labelledby="daily-work-title">
-          <div className="mb-4 flex items-end justify-between gap-3">
+          <div className="dashboard-section-heading mb-4 flex items-end justify-between gap-3">
             <div>
+              <span className="dashboard-section-kicker">GOOD DAYS START HERE</span>
               <h2 id="daily-work-title" className="text-base font-bold">
                 Your daily workspace
               </h2>
@@ -215,34 +272,33 @@ function Dashboard() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {shortcuts.map((item) => (
+            {shortcuts.map((item, index) => (
               <ButtonBase
                 component={Link}
                 key={item.to}
                 to={item.to}
                 className="module-link group rounded-xl border border-border bg-card p-5 shadow-sm"
               >
-                <div className="mb-5 flex items-center justify-between">
+                <div className="module-link-top mb-5 flex items-center justify-between">
                   <span className="module-link-icon flex h-10 w-10 items-center justify-center rounded-xl">
                     <item.icon className="h-5 w-5" />
                   </span>
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                  <span className="module-link-number">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <h3 className="text-sm font-semibold">{item.label}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>
+                <span className="module-link-bottom">
+                  Open workspace <ArrowUpRight size={16} />
+                </span>
               </ButtonBase>
             ))}
           </div>
         </section>
 
         {/* Optional hero photo — set via the dashboard editor (superadmin) or Settings banner */}
-        {heroImage && (
-          <div className="overflow-hidden rounded-3xl border shadow-depth">
-            <img src={heroImage} alt="" className="w-full max-h-64 object-cover" />
-          </div>
-        )}
+        {posters.length > 0 && <PosterCarousel images={posters} />}
 
         {/* Quick links — configurable by superadmin */}
         {links.length > 0 && (
@@ -265,15 +321,20 @@ function Dashboard() {
           </div>
         )}
 
-        <div className="grid gap-6">
+        <div className="dashboard-updates-grid">
           {/* Announcements */}
-          <Card className="overflow-hidden">
+          <Card className="dashboard-noticeboard overflow-hidden">
             <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
               <CardTitle className="flex items-center gap-2 text-[15px]">
                 <div className="rounded-lg bg-orange-500/10 p-1.5">
                   <Megaphone className="h-4 w-4 text-orange-600" />
                 </div>
-                <span className="text-base font-bold">School announcements</span>
+                <span>
+                  <span className="dashboard-section-kicker">THE LATEST FROM SCHOOL</span>
+                  <span className="dashboard-noticeboard-title">
+                    The noticeboard<span>.</span>
+                  </span>
+                </span>
               </CardTitle>
               <Link
                 to="/announcements"
@@ -346,6 +407,7 @@ function Dashboard() {
               )}
             </CardContent>
           </Card>
+          <DashboardAgenda />
         </div>
       </div>
     </>
@@ -547,7 +609,7 @@ function DashboardEditor({
   const [open, setOpen] = useState(false);
   const [heroHeading, setHeroHeading] = useState("");
   const [heroSubtext, setHeroSubtext] = useState("");
-  const [heroImageUrl, setHeroImageUrl] = useState("");
+  const [posters, setPosters] = useState<string[]>([]);
   const [buttonLabel, setButtonLabel] = useState("");
   const [buttonUrl, setButtonUrl] = useState("");
   const [links, setLinks] = useState<DashboardLink[]>([]);
@@ -557,7 +619,7 @@ function DashboardEditor({
   function openEditor() {
     setHeroHeading(school?.dashboardHeroHeading ?? "");
     setHeroSubtext(school?.dashboardHeroSubtext ?? "");
-    setHeroImageUrl(school?.dashboardHeroImageUrl ?? "");
+    setPosters(parsePosters(school?.dashboardHeroImageUrl));
     setButtonLabel(school?.dashboardButtonLabel ?? "");
     setButtonUrl(school?.dashboardButtonUrl ?? "");
     setLinks(parseLinks(school?.dashboardLinks));
@@ -571,7 +633,11 @@ function DashboardEditor({
       api.settings.updateDashboard({
         heroHeading: heroHeading || undefined,
         heroSubtext: heroSubtext || undefined,
-        heroImageUrl: heroImageUrl || undefined,
+        // Stored as a JSON list of poster URLs in the existing hero-image field (a single
+        // plain URL from before is still read as a one-poster list).
+        heroImageUrl: posters.filter(Boolean).length
+          ? JSON.stringify(posters.filter(Boolean))
+          : undefined,
         buttonLabel: buttonLabel || undefined,
         buttonUrl: buttonUrl || undefined,
         links: JSON.stringify(links.filter((l) => l.label && l.url)),
@@ -609,12 +675,87 @@ function DashboardEditor({
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label>Hero image</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">
-              Shown as a full-width banner below the welcome card. Leave blank to use the school
-              banner from Settings.
+            <div className="mb-1.5 flex items-center justify-between">
+              <Label>Posters</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPosters((prev) => [...prev, ""])}
+              >
+                <Plus className="h-3.5 w-3.5 mr-1" /> Add poster
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground mb-2">
+              Shown below the welcome card. With more than one, they change every few seconds. Leave
+              empty to use the school banner from Settings.
             </p>
-            <ImageUploadField value={heroImageUrl} onChange={setHeroImageUrl} />
+            <div className="space-y-2">
+              {posters.map((url, i) => (
+                <div key={i} className="flex items-center gap-2 rounded-lg border p-2">
+                  <span className="w-5 text-center text-xs font-semibold text-muted-foreground">
+                    {i + 1}
+                  </span>
+                  <div className="flex-1">
+                    <ImageUploadField
+                      value={url}
+                      onChange={(u) =>
+                        setPosters((prev) => prev.map((v, idx) => (idx === i ? u : v)))
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      aria-label={`Move poster ${i + 1} up`}
+                      disabled={i === 0}
+                      onClick={() =>
+                        setPosters((prev) => {
+                          const next = [...prev];
+                          [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                          return next;
+                        })
+                      }
+                    >
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      aria-label={`Move poster ${i + 1} down`}
+                      disabled={i === posters.length - 1}
+                      onClick={() =>
+                        setPosters((prev) => {
+                          const next = [...prev];
+                          [next[i + 1], next[i]] = [next[i], next[i + 1]];
+                          return next;
+                        })
+                      }
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Delete poster ${i + 1}`}
+                    title="Delete poster"
+                    onClick={() => setPosters((prev) => prev.filter((_, idx) => idx !== i))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+              {posters.length === 0 && (
+                <p className="text-xs text-muted-foreground">No posters yet.</p>
+              )}
+            </div>
           </div>
           <div>
             <Label htmlFor="field-dashboard-606">Heading</Label>

@@ -565,7 +565,7 @@ function AttendanceRegisterPrint({ school, schoolClass, month, days, rows }: any
   return (
     <div className="p-8 bg-white text-black" style={{ minWidth: 900 }}>
       <DocHeader
-        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
         title="Attendance Register"
       />
       <p className="text-sm mb-4">

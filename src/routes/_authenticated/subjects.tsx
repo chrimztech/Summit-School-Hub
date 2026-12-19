@@ -26,6 +26,16 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, School, Users, BookMarked } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth, hasPermission } from "@/lib/auth";
+import { useHiddenModules } from "@/lib/modules";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type SubjectInput = { name: string; code?: string; departmentId?: string };
 
 export const Route = createFileRoute("/_authenticated/subjects")({
   head: () => ({ meta: [{ title: "Subjects" }] }),
@@ -39,10 +49,11 @@ function Subjects() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Subject | null>(null);
   const [viewing, setViewing] = useState<Subject | null>(null);
+  const showDepartment = !useHiddenModules().includes("/departments");
   const { data = [] } = useQuery({ queryKey: ["subjects"], queryFn: () => api.subjects.list() });
   const create = useMutation({
-    mutationFn: (f: { name: string; code?: string }) =>
-      api.subjects.create({ name: f.name, code: f.code || undefined }),
+    mutationFn: (f: SubjectInput) =>
+      api.subjects.create({ name: f.name, code: f.code || undefined, departmentId: f.departmentId }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["subjects"] });
       toast.success("Subject added");
@@ -51,8 +62,8 @@ function Subjects() {
     onError: (e: any) => toast.error(e.message),
   });
   const update = useMutation({
-    mutationFn: ({ id, ...f }: { id: string; name: string; code?: string }) =>
-      api.subjects.update(id, { name: f.name, code: f.code || undefined }),
+    mutationFn: ({ id, ...f }: { id: string } & SubjectInput) =>
+      api.subjects.update(id, { name: f.name, code: f.code || undefined, departmentId: f.departmentId }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["subjects"] });
       toast.success("Subject updated");
@@ -94,13 +105,14 @@ function Subjects() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Code</TableHead>
+                {showDepartment && <TableHead>Department</TableHead>}
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={showDepartment ? 4 : 3} className="text-center text-muted-foreground py-8">
                     No subjects yet.
                   </TableCell>
                 </TableRow>
@@ -117,6 +129,9 @@ function Subjects() {
                       </button>
                     </TableCell>
                     <TableCell>{s.code ?? "—"}</TableCell>
+                    {showDepartment && (
+                      <TableCell className="text-muted-foreground">{s.department?.name ?? "—"}</TableCell>
+                    )}
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => setViewing(s)}>
                         <BookMarked className="h-4 w-4" />
@@ -193,9 +208,19 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
     queryKey: ["homework"],
     queryFn: () => api.homework.list(),
   });
+  const { data: assignments = [] } = useQuery({
+    queryKey: ["teaching-assignments", "subject", subject.id],
+    queryFn: () => api.teachingAssignments.list({ subjectId: subject.id }),
+  });
 
   const classesTaught = useMemo(() => {
     const map = new Map<string, { name: string; teachers: Set<string> }>();
+    // Secondary classes: assigned subject teachers.
+    for (const a of assignments) {
+      const entry = map.get(a.classId) ?? { name: a.className, teachers: new Set<string>() };
+      entry.teachers.add(a.teacherName);
+      map.set(a.classId, entry);
+    }
     for (const slot of timetable) {
       if (slot.subject?.id !== subject.id || !slot.schoolClass) continue;
       const label = `${slot.schoolClass.name}${slot.schoolClass.stream ? " " + slot.schoolClass.stream : ""}`;
@@ -203,8 +228,8 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
       if (slot.teacher) entry.teachers.add(slot.teacher.fullName);
       map.set(slot.schoolClass.id, entry);
     }
-    return [...map.values()];
-  }, [timetable, subject.id]);
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [timetable, assignments, subject.id]);
 
   const teacherCount = useMemo(() => {
     const names = new Set<string>();
@@ -221,6 +246,7 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
           <span className="flex items-center gap-2">
             {subject.name}
             {subject.code && <Badge variant="outline">{subject.code}</Badge>}
+            {subject.department && <Badge variant="secondary">{subject.department.name}</Badge>}
           </span>
           {onEdit && (
             <Button variant="outline" size="sm" onClick={onEdit}>
@@ -241,7 +267,8 @@ function SubjectDetailDialog({ subject, onEdit }: { subject: Subject; onEdit?: (
           <Label className="mb-1.5 block">Classes &amp; teachers</Label>
           {classesTaught.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Not yet scheduled for any class on the timetable.
+              Not yet assigned to a teacher in any secondary class, or scheduled on the timetable.
+              Primary class teachers teach every subject in their own class.
             </p>
           ) : (
             <div className="rounded-lg border">
@@ -289,10 +316,23 @@ function SubjectForm({
   onSubmit,
   initial,
 }: {
-  onSubmit: (f: { name: string; code?: string }) => void;
+  onSubmit: (f: SubjectInput) => void;
   initial?: Subject;
 }) {
-  const [f, setF] = useState({ name: initial?.name ?? "", code: initial?.code ?? "" });
+  const [f, setF] = useState({
+    name: initial?.name ?? "",
+    code: initial?.code ?? "",
+    departmentId: initial?.department?.id ?? "",
+  });
+  const { permissions } = useAuth();
+  const departmentsHidden = useHiddenModules().includes("/departments");
+  const { data: departments = [] } = useQuery({
+    queryKey: ["departments"],
+    enabled:
+      !departmentsHidden &&
+      (hasPermission(permissions, "departments:view") || hasPermission(permissions, "departments:manage")),
+    queryFn: () => api.departments.list(),
+  });
   return (
     <>
       <DialogHeader>
@@ -315,9 +355,43 @@ function SubjectForm({
             onChange={(e) => setF({ ...f, code: e.target.value })}
           />
         </div>
+        {departments.length > 0 && (
+          <div>
+            <Label htmlFor="field-subjects-dept">Department</Label>
+            <Select
+              value={f.departmentId || "__none"}
+              onValueChange={(v) => setF({ ...f, departmentId: v === "__none" ? "" : v })}
+            >
+              <SelectTrigger id="field-subjects-dept">
+                <SelectValue placeholder="None" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none">— None —</SelectItem>
+                {departments.map((d) => (
+                  <SelectItem key={d.department.id} value={d.department.id}>
+                    {d.department.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              Used for secondary classes. Primary classes ignore departments.
+            </p>
+          </div>
+        )}
       </div>
       <DialogFooter>
-        <Button onClick={() => onSubmit(f)} disabled={!f.name}>
+        <Button
+          onClick={() =>
+            onSubmit({
+              name: f.name,
+              code: f.code,
+              // Only send a department change when the departments list was available.
+              departmentId: departments.length ? f.departmentId || "none" : undefined,
+            })
+          }
+          disabled={!f.name}
+        >
           Save
         </Button>
       </DialogFooter>

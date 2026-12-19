@@ -179,16 +179,23 @@
   display: grid;
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
   gap: clamp(38px, 4.2vw, 90px);
-  padding-top: clamp(38px, 3.2vw, 64px);
-  padding-bottom: clamp(38px, 3.2vw, 64px);
+  padding: clamp(30px, 3.2vw, 60px);
+  margin-top: 24px;
+  margin-bottom: 30px;
+  border: 1px solid #ffffff20;
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 95% 20%, #365d4b, transparent 65%), #153b30;
+  color: var(--school-white);
+  box-shadow: 0 20px 50px -35px #102d2690;
   align-items: center;
 }
 .academy-hero::before {
   content: "";
   position: absolute;
   pointer-events: none;
-  inset: 0 calc(var(--academy-gutter) * -1);
-  background: radial-gradient(ellipse at 78% 44%, #dce5d680, transparent 58%);
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 0 100%, #e2bc7208, transparent 55%);
 }
 .academy-hero-copy {
   position: relative;
@@ -196,12 +203,14 @@
 .academy-hero-copy > .academy-eyebrow {
   display: inline-flex;
   padding: 10px 14px;
-  border: 1px solid #cfd6c4;
-  background: #e9edde85;
+  border: 1px solid #e2bc7240;
+  background: #e2bc720a;
+  color: var(--school-gold);
   border-radius: 100px;
   letter-spacing: 0.14em;
 }
 .academy-hero h1 em {
+  color: var(--school-gold);
   text-decoration: underline;
   text-decoration-color: #e2bc7280;
   text-decoration-thickness: 0.055em;
@@ -225,14 +234,14 @@
   background: #8c9e6c;
 }
 .academy-hero h1 {
-  font-size: clamp(54px, 5.55vw, 108px);
+  font-size: clamp(48px, 5.1vw, 100px);
   line-height: 1.02;
   margin: 0;
 }
 .academy-hero-description {
   max-width: 57ch;
   margin-top: 27px;
-  color: var(--academy-muted);
+  color: var(--school-text-soft-on-dark);
   font-size: clamp(15px, 1.05vw, 18px);
   line-height: 1.9;
 }
@@ -242,6 +251,22 @@
   align-items: center;
   gap: 22px 30px;
   margin-top: 32px;
+}
+.academy-hero-actions .academy-button {
+  background: var(--school-gold);
+  border-color: var(--school-gold);
+  color: var(--school-forest-deep);
+}
+.academy-hero-actions .academy-button:hover {
+  background: var(--school-gold-hover);
+  border-color: var(--school-gold-hover);
+}
+.academy-hero-actions .academy-text-link {
+  color: var(--school-white);
+  border-color: #ffffff40;
+}
+.academy-hero-copy > .academy-eyebrow > span {
+  background: var(--school-gold);
 }
 .academy-text-link {
   display: inline-flex;
@@ -262,14 +287,14 @@
   align-items: center;
   margin-top: 33px;
   padding-top: 24px;
-  border-top: 1px solid var(--academy-line);
+  border-top: 1px solid #ffffff25;
   max-width: 570px;
   font-size: 12px;
   line-height: 1.8;
-  color: var(--academy-muted);
+  color: var(--school-text-soft-on-dark);
 }
 .academy-hero-note strong {
-  color: var(--academy-ink);
+  color: var(--school-white);
   font-weight: 600;
 }
 .academy-note-icon {
@@ -290,12 +315,13 @@
   content: "";
   position: absolute;
   inset: -13px 15px 65px -14px;
-  border: 1px solid #a9b79a70;
+  border: 1px solid #e2bc7255;
   border-radius: 44% 44% 22px 22px;
   transform: rotate(-3deg);
   pointer-events: none;
 }
 .academy-growth-card {
+  color: var(--school-forest);
   position: absolute;
   right: -8px;
   top: 27%;
@@ -370,7 +396,7 @@
   background: #e8c886;
   color: #254637;
   border-radius: 50%;
-  border: 5px solid var(--academy-paper);
+  border: 5px solid var(--school-forest);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -391,7 +417,7 @@
   gap: 12px;
   padding-top: 17px;
   font-size: 12px;
-  color: var(--academy-muted);
+  color: var(--school-text-soft-on-dark);
 }
 .academy-art-foot > span:last-child {
   font-size: 11px;
@@ -949,7 +975,7 @@
     gap: 45px;
   }
   .academy-hero h1 {
-    font-size: clamp(46px, 5.9vw, 65px);
+    font-size: clamp(42px, 4.9vw, 58px);
   }
   .academy-hero-actions {
     gap: 13px;
@@ -1004,11 +1030,13 @@
   }
   .academy-hero {
     grid-template-columns: 1fr;
-    padding-block: 42px 35px;
+    padding: 30px 22px;
+    margin-top: 16px;
+    border-radius: 22px;
     gap: 38px;
   }
   .academy-hero h1 {
-    font-size: clamp(43px, 11vw, 65px);
+    font-size: clamp(37px, 10.3vw, 62px);
   }
   .academy-eyebrow {
     font-size: 12px;

@@ -344,7 +344,7 @@
 }
 .school-login-feature {
   position: relative;
-  min-height: 720px;
+  min-height: 760px;
   background:
     radial-gradient(ellipse at 100% 55%, var(--school-forest-soft), transparent 70%),
     var(--school-forest-deep);
@@ -400,13 +400,17 @@
   margin-bottom: 19px;
 }
 .school-login-feature h2 {
-  font-family: inherit;
+  font-family: Georgia, "Times New Roman", serif;
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   font-size: clamp(30px, 2.75vw, 52px);
   line-height: 1.28;
   margin: 0;
   color: var(--school-white);
+}
+.school-login-feature h2 em {
+  color: var(--school-gold);
+  font-weight: inherit;
 }
 .school-login-feature-body {
   font-size: clamp(14px, 1vw, 17px);
@@ -684,7 +688,7 @@
   }
   .school-login-feature {
     padding: 28px 24px 275px;
-    min-height: 800px;
+    min-height: 850px;
     border-radius: 15px 45px 15px 15px;
   }
   .school-login-feature h2 {

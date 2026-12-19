@@ -25,6 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActivitiesOnReport, PupilActivitiesPanel } from "@/components/PupilActivitiesPanel";
+import { useHiddenModules } from "@/lib/modules";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/_authenticated/portal")({
 });
 
 function ParentPortal() {
+  const hiddenModules = useHiddenModules();
   const qc = useQueryClient();
   const { user } = useAuth();
   const [receiptFor, setReceiptFor] = useState<Payment | null>(null);
@@ -218,7 +220,9 @@ function ParentPortal() {
             <TabsTrigger value="homework">Homework</TabsTrigger>
             <TabsTrigger value="fees">Fees</TabsTrigger>
             <TabsTrigger value="performance">Performance</TabsTrigger>
-            <TabsTrigger value="activities">Activities</TabsTrigger>
+            {!hiddenModules.includes("/activities") && (
+              <TabsTrigger value="activities">Activities</TabsTrigger>
+            )}
             <TabsTrigger value="notices">Notices</TabsTrigger>
           </TabsList>
 
@@ -916,7 +920,9 @@ function ParentReportCardView({ report }: { report: ParentReportCard }) {
 }
 
 function ParentReportCardPrint({ school, report }: { school: any; report: ParentReportCard }) {
+  const activitiesHidden = useHiddenModules().includes("/activities");
   const { data: termActivities = [] } = useQuery({
+    enabled: !activitiesHidden,
     queryKey: ["rc-activities", "my-children", report.termId],
     queryFn: () => api.activities.myChildren(report.termId),
   });
@@ -924,7 +930,7 @@ function ParentReportCardPrint({ school, report }: { school: any; report: Parent
   return (
     <div className="p-8 font-sans text-black text-xs leading-snug">
       <DocHeader
-        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
         title="Pupil Report Card"
       />
 

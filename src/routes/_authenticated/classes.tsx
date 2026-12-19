@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { api, type SchoolClass, type Pupil } from "@/lib/api";
+import {
+  api,
+  type SchoolClass,
+  type Pupil,
+  type ClassSection,
+  SECTION_LABEL,
+  isSecondary,
+} from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +53,7 @@ import { toast } from "sonner";
 import { PrintOverlay, DocHeader, useSchool } from "@/components/PrintableDoc";
 import { useAuth, hasPermission } from "@/lib/auth";
 import { useAcademicYear } from "@/lib/academicYear";
+import { useHiddenModules } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/classes")({
   head: () => ({ meta: [{ title: "Classes" }] }),
@@ -63,6 +71,7 @@ function Classes() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SchoolClass | null>(null);
   const [viewing, setViewing] = useState<SchoolClass | null>(null);
+  const showDepartment = !useHiddenModules().includes("/departments");
   const { data = [] } = useQuery({
     queryKey: ["classes-list"],
     queryFn: () => api.classes.list(),
@@ -136,6 +145,7 @@ function Classes() {
                 <TableHead>Name</TableHead>
                 <TableHead>Stream</TableHead>
                 <TableHead>Grade level</TableHead>
+                <TableHead>Section</TableHead>
                 <TableHead>Class teacher</TableHead>
                 <TableHead>Capacity</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -144,7 +154,7 @@ function Classes() {
             <TableBody>
               {data.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                     No classes yet.
                   </TableCell>
                 </TableRow>
@@ -162,6 +172,14 @@ function Classes() {
                     </TableCell>
                     <TableCell>{c.stream ?? "—"}</TableCell>
                     <TableCell>{c.levelOrder}</TableCell>
+                    <TableCell>
+                      <Badge variant={isSecondary(c) ? "default" : "secondary"} className="font-normal">
+                        {SECTION_LABEL[(c.section ?? "PRIMARY") as ClassSection]}
+                      </Badge>
+                      {showDepartment && c.department && (
+                        <span className="ml-1.5 text-xs text-muted-foreground">{c.department.name}</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {canManage ? (
                         <Select
@@ -271,8 +289,21 @@ function ClassDetailDialog({ schoolClass }: { schoolClass: SchoolClass }) {
     queryFn: () => api.timetable.list(),
   });
 
+  const secondary = isSecondary(schoolClass);
+  const { data: assignments = [] } = useQuery({
+    queryKey: ["teaching-assignments", "class", schoolClass.id],
+    enabled: secondary,
+    queryFn: () => api.teachingAssignments.list({ classId: schoolClass.id }),
+  });
+
   const subjectsTaught = useMemo(() => {
     const map = new Map<string, { name: string; teachers: Set<string> }>();
+    // Secondary: who is assigned to teach each subject in this class.
+    for (const a of assignments) {
+      const entry = map.get(a.subjectId) ?? { name: a.subjectName, teachers: new Set<string>() };
+      entry.teachers.add(a.teacherName);
+      map.set(a.subjectId, entry);
+    }
     for (const slot of timetable) {
       if (slot.schoolClass?.id !== schoolClass.id || !slot.subject) continue;
       const entry = map.get(slot.subject.id) ?? {
@@ -282,8 +313,8 @@ function ClassDetailDialog({ schoolClass }: { schoolClass: SchoolClass }) {
       if (slot.teacher) entry.teachers.add(slot.teacher.fullName);
       map.set(slot.subject.id, entry);
     }
-    return [...map.values()];
-  }, [timetable, schoolClass.id]);
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [timetable, assignments, schoolClass.id]);
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["pupils-by-class", schoolClass.id] });
@@ -344,19 +375,35 @@ function ClassDetailDialog({ schoolClass }: { schoolClass: SchoolClass }) {
               accent={seatsLeft != null && seatsLeft <= 0}
             />
           </div>
-          <div className="rounded-lg border p-3 text-sm">
-            <p className="text-muted-foreground">Class teacher</p>
-            <p className="font-medium mt-0.5">
-              {schoolClass.classTeacher?.fullName ?? "— Unassigned —"}
-            </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border p-3 text-sm">
+              <p className="text-muted-foreground">Class teacher</p>
+              <p className="font-medium mt-0.5">
+                {schoolClass.classTeacher?.fullName ?? "— Unassigned —"}
+              </p>
+            </div>
+            <div className="rounded-lg border p-3 text-sm">
+              <p className="text-muted-foreground">Section</p>
+              <p className="font-medium mt-0.5">
+                {SECTION_LABEL[(schoolClass.section ?? "PRIMARY") as ClassSection]}
+                {schoolClass.department ? ` · ${schoolClass.department.name} pathway` : ""}
+              </p>
+            </div>
           </div>
+          {!secondary && (
+            <p className="text-xs text-muted-foreground">
+              Primary class: the class teacher teaches every subject and enters all of its marks.
+            </p>
+          )}
           <div>
             <Label className="mb-1.5 flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5" /> Subjects taught
             </Label>
             {subjectsTaught.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No subjects scheduled for this class on the timetable yet.
+                {secondary
+                  ? "No subject teachers assigned yet. Assign them from Departments → Teaching."
+                  : "No subjects scheduled for this class on the timetable yet."}
               </p>
             ) : (
               <div className="rounded-lg border">
@@ -517,7 +564,7 @@ function ClassRegisterPrint({ school, schoolClass, pupils }: any) {
   return (
     <div className="p-8 bg-white text-black" style={{ minWidth: 700 }}>
       <DocHeader
-        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
         title="Class Register"
       />
       <p className="text-sm mb-4">
@@ -569,7 +616,20 @@ function ClassForm({ teachers, onSubmit, initial }: any) {
     levelOrder: initial?.levelOrder ?? 1,
     capacity: initial?.capacity ?? 30,
     classTeacherId: initial?.classTeacher?.id ?? "",
+    section: (initial?.section ?? "PRIMARY") as ClassSection,
+    departmentId: initial?.department?.id ?? "",
   });
+  const { permissions } = useAuth();
+  const departmentsHidden = useHiddenModules().includes("/departments");
+  const { data: departments = [] } = useQuery({
+    queryKey: ["departments"],
+    enabled:
+      !departmentsHidden &&
+      (hasPermission(permissions, "departments:view") || hasPermission(permissions, "departments:manage")),
+    queryFn: () => api.departments.list(),
+  });
+  const secondary = f.section !== "PRIMARY";
+  const wasSecondary = initial && isSecondary(initial);
   return (
     <>
       <DialogHeader>
@@ -621,6 +681,59 @@ function ClassForm({ teachers, onSubmit, initial }: any) {
             />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="field-classes-section">Section</Label>
+            <Select
+              value={f.section}
+              onValueChange={(v) => setF({ ...f, section: v as ClassSection })}
+            >
+              <SelectTrigger id="field-classes-section">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(SECTION_LABEL) as ClassSection[]).map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {SECTION_LABEL[k]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {secondary && !departmentsHidden && (
+            <div>
+              <Label htmlFor="field-classes-dept">Pathway (optional)</Label>
+              <Select
+                value={f.departmentId || "__none"}
+                onValueChange={(v) => setF({ ...f, departmentId: v === "__none" ? "" : v })}
+              >
+                <SelectTrigger id="field-classes-dept">
+                  <SelectValue placeholder="None" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">— None —</SelectItem>
+                  {departments.map((d) => (
+                    <SelectItem key={d.department.id} value={d.department.id}>
+                      {d.department.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground -mt-1">
+          {!secondary
+            ? "Primary: the class teacher teaches every subject in the class."
+            : departmentsHidden
+              ? "Secondary: subjects are taught by subject teachers. Switch the Departments module back on (Settings → Modules) to assign them; until then only administrators can enter this class's marks."
+              : "Secondary: subjects are taught by subject teachers, assigned under Departments. The class teacher keeps the register and report-card remarks."}
+        </p>
+        {wasSecondary && !secondary && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 -mt-1">
+            Switching to Primary removes this class's subject-teacher assignments and pathway.
+          </p>
+        )}
         <div>
           <Label htmlFor="field-classes-387">Class teacher</Label>
           <Select
@@ -644,7 +757,13 @@ function ClassForm({ teachers, onSubmit, initial }: any) {
       <DialogFooter>
         <Button
           onClick={() =>
-            onSubmit({ ...f, stream: f.stream || null, classTeacherId: f.classTeacherId || null })
+            onSubmit({
+              ...f,
+              stream: f.stream || null,
+              classTeacherId: f.classTeacherId || null,
+              // Leave the pathway untouched when the Departments module is hidden.
+              departmentId: departmentsHidden ? undefined : secondary ? f.departmentId || "none" : "none",
+            })
           }
           disabled={!f.name}
         >

@@ -14,6 +14,7 @@ import { AuthProvider } from "@/lib/auth";
 import { AcademicYearProvider } from "@/lib/academicYear";
 import { Toaster } from "@/components/ui/sonner";
 import { MaterialThemeProvider } from "@/components/MaterialThemeProvider";
+import { SchoolFavicon } from "@/components/SchoolBrand";
 
 function NotFoundComponent() {
   return (
@@ -129,6 +130,7 @@ function RootComponent() {
         <AuthProvider>
           <AcademicYearProvider>
             <Outlet />
+            <SchoolFavicon />
             <Toaster richColors position="top-right" />
           </AcademicYearProvider>
         </AuthProvider>

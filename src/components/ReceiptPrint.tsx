@@ -11,7 +11,7 @@ export function ReceiptPrint({ payment, onClose }: { payment: Payment; onClose: 
   return (
     <PrintOverlay onClose={onClose}>
       <div className="p-10 font-sans">
-        <DocHeader school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }} title="Receipt" />
+        <DocHeader school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }} title="Receipt" />
         <div className="grid grid-cols-2 gap-8 text-sm mb-8">
           <div>
             <p className="uppercase text-[10px] tracking-widest text-gray-500 mb-1">Received from</p>

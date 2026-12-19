@@ -40,6 +40,7 @@ import {
   Shirt,
   type LucideIcon,
   Trophy,
+  Network,
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { moduleDescriptions } from "@/lib/module-descriptions";
@@ -78,6 +79,12 @@ export const GROUPS: NavGroup[] = [
         label: "Subjects",
         icon: BookOpen,
         permission: ["subjects:view", "subjects:manage"],
+      },
+      {
+        to: "/departments",
+        label: "Departments",
+        icon: Network,
+        permission: ["departments:view", "departments:manage"],
       },
       {
         to: "/academic-years",

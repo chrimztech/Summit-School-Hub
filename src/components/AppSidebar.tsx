@@ -36,6 +36,8 @@ import {
   Handshake,
   ChevronRight,
   ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Search,
   ArrowUpCircle,
@@ -66,6 +68,7 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
   const { data: brand } = useSchoolBrand();
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [rail, setRail] = useState(false);
   const { roles, permissions, signOut, user } = useAuth();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
@@ -86,12 +89,12 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-copper/80 to-transparent" />
 
       {/* ── Branding ─────────────────────────────────────────── */}
-      <div className="flex shrink-0 items-center justify-between border-b border-sidebar-border/55 px-4 py-4">
+      <div className="sidebar-brand-block flex shrink-0 items-center justify-between border-b border-sidebar-border/55 px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-white p-0.5 shadow-lg shadow-black/20">
             <SchoolMark src={brand?.logoUrl} className="h-full w-full text-primary" />
           </div>
-          <div className="min-w-0">
+          <div className="sidebar-brand-copy min-w-0">
             <p className="truncate text-sm font-bold leading-snug text-sidebar-foreground">
               {brand?.name || DEFAULT_SCHOOL_NAME}
             </p>
@@ -112,7 +115,29 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
       </div>
 
       {/* ── Navigation ───────────────────────────────────────── */}
-      <div className="px-4 pt-4">
+      <div className="sidebar-collapse-bar">
+        <span>YOUR WORKSPACE</span>
+        <button
+          type="button"
+          aria-label={rail ? "Expand navigation" : "Collapse navigation"}
+          aria-expanded={!rail}
+          onClick={() => {
+            setRail((previous) => !previous);
+            setCollapsed({});
+          }}
+        >
+          {rail ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
+      </div>
+      <button
+        type="button"
+        className="sidebar-rail-search"
+        aria-label="Expand navigation search"
+        onClick={() => setRail(false)}
+      >
+        <Search size={19} />
+      </button>
+      <div className="sidebar-search-block px-4 pt-4">
         <label className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 focus-within:ring-2 focus-within:ring-brand-sage">
           <Search className="h-4 w-4 shrink-0 text-white/60" />
           <input
@@ -131,7 +156,7 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
           </p>
         )}
         {groups.map((group, gi) => (
-          <div key={gi} className={gi > 0 ? "mt-5" : ""}>
+          <div key={gi} className={gi > 0 ? "sidebar-nav-group mt-5" : "sidebar-nav-group"}>
             {group.label && (
               <button
                 type="button"
@@ -145,10 +170,13 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
                 }
               >
                 <span>{group.label}</span>
-                <ChevronDown
-                  size={12}
-                  className={!search && collapsed[group.label] ? "-rotate-90" : ""}
-                />
+                <span className="sidebar-group-meta">
+                  <small>{group.items.length}</small>
+                  <ChevronDown
+                    size={12}
+                    className={!search && collapsed[group.label] ? "-rotate-90" : ""}
+                  />
+                </span>
               </button>
             )}
             <div className="space-y-1" hidden={!search && !!collapsed[group.label || ""]}>
@@ -159,9 +187,10 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
                     key={item.to}
                     to={item.to}
                     title={item.label}
+                    aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     onClick={onMobileClose}
-                    className={`group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
+                    className={`workspace-nav-link group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                       active
                         ? "bg-white/[0.10] text-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.06),0_8px_20px_-14px_oklch(0_0_0/0.65)]"
                         : "text-sidebar-foreground/80 hover:bg-white/[0.075] hover:text-sidebar-accent-foreground"
@@ -178,7 +207,7 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
                           : "opacity-75 group-hover:text-brand-sage group-hover:opacity-100"
                       }`}
                     />
-                    <span className="truncate flex-1">{item.label}</span>
+                    <span className="sidebar-link-label truncate flex-1">{item.label}</span>
                     {active && <ChevronRight className="h-3 w-3 opacity-35 shrink-0" />}
                   </Link>
                 );
@@ -189,8 +218,8 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
       </nav>
 
       {/* ── User footer ──────────────────────────────────────── */}
-      <div className="relative shrink-0 border-t border-sidebar-border/55 px-3 pb-3 pt-3">
-        <div className="mb-2 flex items-center gap-2.5 rounded-xl border border-white/[0.055] bg-white/[0.035] px-2.5 py-2.5">
+      <div className="sidebar-account-block relative shrink-0 border-t border-sidebar-border/55 px-3 pb-3 pt-3">
+        <div className="sidebar-account-card mb-2 flex items-center gap-2.5 rounded-xl border border-white/[0.055] bg-white/[0.035] px-2.5 py-2.5">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-sidebar shadow-lg shadow-black/15"
             style={{
@@ -199,7 +228,7 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
           >
             {initial}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="sidebar-account-copy min-w-0 flex-1">
             <p className="truncate text-[11.5px] font-semibold leading-tight text-sidebar-foreground/85">
               {user?.fullName || user?.email}
             </p>
@@ -219,13 +248,14 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
           </div>
         </div>
         <Button
+          aria-label="Sign out"
           variant="ghost"
           size="sm"
           className="h-9 w-full justify-start px-2.5 text-sm font-semibold text-sidebar-foreground/85 hover:bg-white/[0.055] hover:text-sidebar-foreground"
           onClick={signOut}
         >
           <LogOut className="h-3.5 w-3.5 mr-2 shrink-0" />
-          Sign out
+          <span className="sidebar-link-label">Sign out</span>
         </Button>
       </div>
     </aside>
@@ -234,7 +264,10 @@ export function AppSidebar({ mobileOpen = false, onMobileClose }: AppSidebarProp
   return (
     <>
       {/* Desktop sidebar */}
-      <div className="no-print sticky top-0 hidden h-screen w-[276px] shrink-0 border-r border-sidebar-border md:flex">
+      <div
+        data-sidebar-collapsed={rail}
+        className="workspace-sidebar no-print sticky top-0 hidden h-screen w-[276px] shrink-0 border-r border-sidebar-border md:flex"
+      >
         {sidebarContent}
       </div>
 

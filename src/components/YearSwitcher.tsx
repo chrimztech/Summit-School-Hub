@@ -12,7 +12,7 @@ import {
 // its own local Year filter now reads the same selection (see lib/academicYear.tsx), so
 // this is the only place it gets changed from. Rendered twice: compact in the header
 // (reachable from anywhere) and full-width on the Dashboard.
-export function YearSwitcher({ variant = "compact" }: { variant?: "compact" | "full" }) {
+export function YearSwitcher({ variant = "compact" }: { variant?: "compact" | "full" | "inline" }) {
   const { years, selectedYearId, setSelectedYearId, isLoading } = useAcademicYear();
 
   if (isLoading || years.length === 0) return null;
@@ -56,6 +56,13 @@ export function YearSwitcher({ variant = "compact" }: { variant?: "compact" | "f
       </div>
     );
   }
+  if (variant === "inline")
+    return (
+      <div className="dashboard-year-control">
+        <CalendarRange size={16} />
+        {select}
+      </div>
+    );
 
   return (
     <div className="hidden items-center gap-1.5 md:flex">

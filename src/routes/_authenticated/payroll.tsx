@@ -321,7 +321,7 @@ function PayslipPrint({ slip, onClose }: { slip: any; onClose: () => void }) {
     <PrintOverlay onClose={onClose}>
       <div className="p-10 font-sans">
         <DocHeader
-          school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+          school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
           title="Payslip"
         />
         <div className="grid grid-cols-2 gap-8 text-sm mb-8">

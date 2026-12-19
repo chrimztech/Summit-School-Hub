@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { SchoolSettingsWorkspace } from "@/components/SchoolSettingsWorkspace";
+import { ModuleVisibilityCard } from "@/components/ModuleVisibilityCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,6 +86,7 @@ function Settings() {
         dirty={!!data && JSON.stringify(f) !== JSON.stringify(data)}
         mapSrc={mapSrc}
       />
+      <ModuleVisibilityCard canEdit={canEdit} />
     </>
   );
 }

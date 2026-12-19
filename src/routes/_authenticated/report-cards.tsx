@@ -2,7 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { api, type Mark, type Pupil, type PupilActivities } from "@/lib/api";
+import {
+  api,
+  isSecondary,
+  type Mark,
+  type Pupil,
+  type PupilActivities,
+  type TermTrend,
+  type DepartmentResult,
+} from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,10 +33,24 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Printer, Download, TrendingUp, School, Trophy } from "lucide-react";
+import {
+  Printer,
+  Download,
+  TrendingUp,
+  School,
+  Trophy,
+  LineChart as LineChartIcon,
+  ArrowUp,
+  ArrowDown,
+  Minus,
+  Network,
+} from "lucide-react";
 import {
   BarChart,
   Bar,
+  LineChart,
+  Line,
+  Legend,
   XAxis,
   YAxis,
   Tooltip,
@@ -41,6 +63,7 @@ import { useAuth, ADMIN_ROLES, hasAny, isClassScopedTeacher } from "@/lib/auth";
 import { useAcademicYear } from "@/lib/academicYear";
 import { PrintOverlay, DocHeader, useSchool } from "@/components/PrintableDoc";
 import { ActivitiesOnReport } from "@/components/PupilActivitiesPanel";
+import { useHiddenModules } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/report-cards")({
   head: () => ({ meta: [{ title: "Report cards" }] }),
@@ -240,6 +263,105 @@ function buildSubjectPositions(classMarksInTerm: Mark[]): Map<string, number> {
   return positions;
 }
 
+// ─── Whole-term analysis ──────────────────────────────────────────────────────
+// The analysis tabs normally look at one exam. Choosing "Whole term" combines the term's Test 1,
+// Test 2, Mid Term and End of Term exactly as the report card does: each pupil's subject score is
+// the mean percentage of those assessments. The result is expressed as synthetic marks out of
+// 100, so every chart and table below works on it unchanged.
+const WHOLE_TERM = "__term__";
+
+function wholeTermMarks(marksInTerm: Mark[]): Mark[] {
+  const byPupil = new Map<string, Mark[]>();
+  for (const m of marksInTerm) {
+    if (!byPupil.has(m.pupil.id)) byPupil.set(m.pupil.id, []);
+    byPupil.get(m.pupil.id)!.push(m);
+  }
+  const out: Mark[] = [];
+  for (const marks of byPupil.values()) {
+    const pupil = marks[0].pupil;
+    for (const row of pivotRowsFor(marks)) {
+      if (row.average == null) continue;
+      const src = marks.find((m) => m.subject.id === row.subjectId)!;
+      out.push({
+        ...src,
+        id: `${pupil.id}:${row.subjectId}`,
+        score: Math.round(row.average * 10) / 10,
+        exam: { ...src.exam, id: WHOLE_TERM, name: "Whole term", outOf: 100 },
+      });
+    }
+  }
+  return out;
+}
+
+/** Marks for the analysis tabs: one exam's marks, or the whole term combined. */
+function useAnalysisMarks(examId: string, exams: { id: string; name: string; assessmentType?: string; outOf: number }[]) {
+  const wholeTerm = examId === WHOLE_TERM;
+  const termExams = useMemo(
+    () =>
+      wholeTerm
+        ? exams.filter(
+            (e) => e.assessmentType && (TERM_ASSESSMENT_TYPES as string[]).includes(e.assessmentType),
+          )
+        : [],
+    [exams, wholeTerm],
+  );
+  const single = useQuery({
+    queryKey: ["rc-marks", examId],
+    enabled: !!examId && !wholeTerm,
+    queryFn: () => api.exams.marks.list(examId),
+  });
+  const term = useQueries({
+    queries: termExams.map((e) => ({
+      queryKey: ["rc-marks", e.id],
+      queryFn: () => api.exams.marks.list(e.id),
+    })),
+    combine: (results) => ({
+      loading: results.some((r) => r.isLoading),
+      marks: results.flatMap((r) => r.data ?? []),
+    }),
+  });
+  const termMarks = useMemo(() => wholeTermMarks(term.marks), [term.marks]);
+  const exam = wholeTerm ? undefined : exams.find((e) => e.id === examId);
+  return {
+    marks: wholeTerm ? termMarks : (single.data ?? NO_MARKS),
+    outOf: wholeTerm ? 100 : (exam?.outOf ?? 100),
+    loading: wholeTerm ? term.loading : single.isLoading,
+    label: wholeTerm ? "Whole term (Tests, Mid Term & End of Term)" : exam?.name,
+    termExamCount: termExams.length,
+    wholeTerm,
+  };
+}
+const NO_MARKS: Mark[] = [];
+
+function AnalysisStatus({
+  examId,
+  analysis,
+  hasData,
+}: {
+  examId: string;
+  analysis: ReturnType<typeof useAnalysisMarks>;
+  hasData: boolean;
+}) {
+  if (!examId || hasData) return null;
+  let text = "No marks have been entered for this exam yet.";
+  if (analysis.loading) text = "Loading marks…";
+  else if (analysis.wholeTerm && analysis.termExamCount === 0)
+    text =
+      "This term has no Test 1, Test 2, Mid Term or End of Term exams yet, so there's nothing to combine.";
+  else if (analysis.wholeTerm) text = "No marks have been entered for this term's assessments yet.";
+  return <div className="text-center text-muted-foreground py-16">{text}</div>;
+}
+
+function WholeTermNote() {
+  return (
+    <p className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+      Whole-term figures combine Test 1, Test 2, Mid Term and End of Term the same way as report
+      cards: each subject score is the average percentage of those assessments, so every score below
+      is out of 100.
+    </p>
+  );
+}
+
 function gradeDist(averages: number[]) {
   return DEFAULT_BANDS.map((b) => ({
     grade: b.grade,
@@ -264,6 +386,15 @@ function ReportCardsPage() {
   const isAdmin = hasAny(roles, ADMIN_ROLES);
   const isParentOnly = roles.length > 0 && roles.every((r) => r === "PARENT");
   const isTeacher = isClassScopedTeacher(roles);
+  // Heads of Department get a Department tab for their own department(s).
+  const { data: headed = [] } = useQuery({
+    queryKey: ["departments", "mine"],
+    enabled: !isParentOnly,
+    queryFn: () => api.departments.mine(),
+  });
+  const hidden = useHiddenModules();
+  const showDepartments =
+    !isParentOnly && !hidden.includes("/departments") && (isAdmin || headed.length > 0);
 
   return (
     <>
@@ -290,6 +421,18 @@ function ReportCardsPage() {
                 School Analysis
               </TabsTrigger>
             )}
+            {showDepartments && (
+              <TabsTrigger value="departments">
+                <Network className="h-3.5 w-3.5 mr-1.5" />
+                Departments
+              </TabsTrigger>
+            )}
+            {!isParentOnly && (
+              <TabsTrigger value="trends">
+                <LineChartIcon className="h-3.5 w-3.5 mr-1.5" />
+                Trends
+              </TabsTrigger>
+            )}
           </TabsList>
           <TabsContent value="report-card">
             <ReportCardTab isParentOnly={isParentOnly} isTeacher={isTeacher} isAdmin={isAdmin} />
@@ -302,6 +445,16 @@ function ReportCardsPage() {
           {isAdmin && (
             <TabsContent value="school">
               <SchoolAnalysisTab />
+            </TabsContent>
+          )}
+          {showDepartments && (
+            <TabsContent value="departments">
+              <DepartmentAnalysisTab />
+            </TabsContent>
+          )}
+          {!isParentOnly && (
+            <TabsContent value="trends">
+              <TrendsTab isTeacher={isTeacher} />
             </TabsContent>
           )}
         </Tabs>
@@ -515,20 +668,21 @@ function ReportCardTab({
 
   // Co-curricular activities & achievements for the term, printed on the card when present.
   // Staff read them per class (report_cards:view is enough); parents only ever their own children.
+  const activitiesHidden = useHiddenModules().includes("/activities");
   const singleClassId = pupil?.schoolClass?.id ?? "";
   const { data: rcActivitiesSingle = [] } = useQuery({
     queryKey: ["rc-activities", singleClassId, termId],
-    enabled: !isParentOnly && !!singleClassId && !!termId,
+    enabled: !activitiesHidden && !isParentOnly && !!singleClassId && !!termId,
     queryFn: () => api.activities.report(singleClassId, termId),
   });
   const { data: rcActivitiesBatch = [] } = useQuery({
     queryKey: ["rc-activities", batchClassId, termId],
-    enabled: !isParentOnly && batchOpen && !!batchClassId && !!termId,
+    enabled: !activitiesHidden && !isParentOnly && batchOpen && !!batchClassId && !!termId,
     queryFn: () => api.activities.report(batchClassId, termId),
   });
   const { data: rcActivitiesParent = [] } = useQuery({
     queryKey: ["rc-activities", "my-children", termId],
-    enabled: isParentOnly && !!termId,
+    enabled: !activitiesHidden && isParentOnly && !!termId,
     queryFn: () => api.activities.myChildren(termId),
   });
   const activitiesByPupil = useMemo(() => {
@@ -935,7 +1089,7 @@ function ReportCardPrint({
   return (
     <div className="p-8 font-sans text-black text-xs leading-snug">
       <DocHeader
-        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
         title="Pupil Report Card"
       />
 
@@ -1209,15 +1363,14 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
     queryKey: ["exams-ca", termId],
     queryFn: () => api.exams.list(termId || undefined),
   });
-  const { data: allMarks = [] } = useQuery({
-    queryKey: ["ca-marks", examId],
-    enabled: !!examId,
-    queryFn: () => api.exams.marks.list(examId),
-  });
+  const analysis = useAnalysisMarks(examId, exams);
+  const allMarks = analysis.marks;
 
-  const exam = exams.find((e) => e.id === examId);
+  const exam = analysis.wholeTerm
+    ? { name: analysis.label }
+    : exams.find((e) => e.id === examId);
   const cls = classes.find((c) => c.id === classId);
-  const outOf = exam?.outOf ?? 100;
+  const outOf = analysis.outOf;
 
   const classMarks = useMemo(
     () => (classId ? allMarks.filter((m) => m.pupil.schoolClass?.id === classId) : allMarks),
@@ -1297,10 +1450,11 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
             Exam
           </Label>
           <Select value={examId} onValueChange={setExamId}>
-            <SelectTrigger id="field-report-cards-1254" className="w-52">
+            <SelectTrigger id="field-report-cards-1254" className="w-64">
               <SelectValue placeholder="Select exam" />
             </SelectTrigger>
             <SelectContent>
+              {termId && <SelectItem value={WHOLE_TERM}>Whole term (all assessments)</SelectItem>}
               {exams.map((e) => (
                 <SelectItem key={e.id} value={e.id}>
                   {e.name}
@@ -1345,9 +1499,11 @@ function ClassAnalysisTab({ isTeacher }: { isTeacher: boolean }) {
 
       {!examId && (
         <div className="text-center text-muted-foreground py-16">
-          Select an exam to see class analysis.
+          Select an exam to see class analysis, or pick a term and choose "Whole term".
         </div>
       )}
+      <AnalysisStatus examId={examId} analysis={analysis} hasData={hasData} />
+      {analysis.wholeTerm && hasData && <WholeTermNote />}
 
       {hasData && (
         <>
@@ -1623,7 +1779,7 @@ function ClassAnalysisPrint({
   return (
     <div className="p-10 font-sans text-black text-sm">
       <DocHeader
-        school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+        school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
         title="Class Performance Analysis"
       />
       <div className="flex justify-between text-xs text-gray-600 mb-6">
@@ -1780,14 +1936,23 @@ function SchoolAnalysisTab() {
     queryKey: ["exams-sa", termId],
     queryFn: () => api.exams.list(termId || undefined),
   });
-  const { data: allMarks = [] } = useQuery({
-    queryKey: ["sa-marks", examId],
-    enabled: !!examId,
-    queryFn: () => api.exams.marks.list(examId),
-  });
+  const analysis = useAnalysisMarks(examId, exams);
+  const [section, setSection] = useState<"" | "PRIMARY" | "SECONDARY">("");
+  const hasSecondary = analysis.marks.some((m) => isSecondary(m.pupil.schoolClass));
+  const allMarks = useMemo(
+    () =>
+      section
+        ? analysis.marks.filter(
+            (m) => isSecondary(m.pupil.schoolClass) === (section === "SECONDARY"),
+          )
+        : analysis.marks,
+    [analysis.marks, section],
+  );
 
-  const exam = exams.find((e) => e.id === examId);
-  const outOf = exam?.outOf ?? 100;
+  const exam = analysis.wholeTerm
+    ? { name: analysis.label }
+    : exams.find((e) => e.id === examId);
+  const outOf = analysis.outOf;
 
   const allRanked = useMemo(() => buildRanked(allMarks, outOf), [allMarks, outOf]);
   const subStats = useMemo(() => buildSubjectStats(allMarks, outOf), [allMarks, outOf]);
@@ -1881,10 +2046,11 @@ function SchoolAnalysisTab() {
             Exam
           </Label>
           <Select value={examId} onValueChange={setExamId}>
-            <SelectTrigger id="field-report-cards-1829" className="w-52">
+            <SelectTrigger id="field-report-cards-1829" className="w-64">
               <SelectValue placeholder="Select exam" />
             </SelectTrigger>
             <SelectContent>
+              {termId && <SelectItem value={WHOLE_TERM}>Whole term (all assessments)</SelectItem>}
               {exams.map((e) => (
                 <SelectItem key={e.id} value={e.id}>
                   {e.name}
@@ -1894,6 +2060,9 @@ function SchoolAnalysisTab() {
             </SelectContent>
           </Select>
         </div>
+        {(hasSecondary || section) && (
+          <SectionSelect id="field-sa-section" value={section} onChange={setSection} />
+        )}
         {hasData && (
           <>
             <Button variant="outline" onClick={exportCsv}>
@@ -1910,9 +2079,11 @@ function SchoolAnalysisTab() {
 
       {!examId && (
         <div className="text-center text-muted-foreground py-16">
-          Select an exam to see school-wide analysis.
+          Select an exam to see school-wide analysis, or pick a term and choose "Whole term".
         </div>
       )}
+      <AnalysisStatus examId={examId} analysis={analysis} hasData={hasData} />
+      {analysis.wholeTerm && hasData && <WholeTermNote />}
 
       {hasData && (
         <>
@@ -2218,7 +2389,7 @@ function SchoolAnalysisTab() {
         <PrintOverlay onClose={() => setPrintOpen(false)}>
           <div className="p-10 font-sans text-black text-sm">
             <DocHeader
-              school={{ ...school, logoUrl: school?.logoUrl ?? "/logo.png" }}
+              school={{ ...school, logoUrl: school?.logoUrl || "/logo.png" }}
               title="School Performance Analysis"
             />
             <p className="text-xs text-gray-600 mb-6">
@@ -2314,6 +2485,643 @@ function SchoolAnalysisTab() {
             </table>
           </div>
         </PrintOverlay>
+      )}
+    </div>
+  );
+}
+
+// ─── Tab 4: Trends across terms ───────────────────────────────────────────────
+// How results move from term to term, computed on the server the same way as report cards
+// (Test 1, Test 2, Mid Term and End of Term combined). Teachers only see their own classes.
+const termLabel = (t: TermTrend) => `${t.termName} ${t.yearName}`;
+
+function Delta({ now, prev, unit = "%" }: { now?: number; prev?: number; unit?: string }) {
+  if (now == null || prev == null) return <span className="text-muted-foreground">—</span>;
+  const d = now - prev;
+  if (Math.abs(d) < 0.05)
+    return (
+      <span className="inline-flex items-center gap-0.5 text-muted-foreground">
+        <Minus className="h-3 w-3" /> 0.0{unit}
+      </span>
+    );
+  const up = d > 0;
+  return (
+    <span className={`inline-flex items-center gap-0.5 font-medium ${up ? "text-green-600" : "text-red-600"}`}>
+      {up ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+      {up ? "+" : ""}
+      {d.toFixed(1)}
+      {unit}
+    </span>
+  );
+}
+
+type TrendRow = { id: string; name: string; byTerm: Map<string, { average: number; passRate: number; pupils: number }> };
+
+function pivotTrend(
+  terms: TermTrend[],
+  pick: (t: TermTrend) => { id: string; name: string; average: number; passRate: number; pupils: number }[],
+): TrendRow[] {
+  const rows = new Map<string, TrendRow>();
+  for (const t of terms) {
+    for (const s of pick(t)) {
+      if (!rows.has(s.id)) rows.set(s.id, { id: s.id, name: s.name, byTerm: new Map() });
+      rows.get(s.id)!.byTerm.set(t.termId, s);
+    }
+  }
+  return [...rows.values()];
+}
+
+function TrendTable({
+  title,
+  label,
+  rows,
+  terms,
+  sortByName = true,
+}: {
+  title: string;
+  label: string;
+  rows: TrendRow[];
+  terms: TermTrend[];
+  sortByName?: boolean;
+}) {
+  const last = terms[terms.length - 1];
+  const prev = terms[terms.length - 2];
+  const sorted = sortByName ? [...rows].sort((a, b) => a.name.localeCompare(b.name)) : rows;
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0 overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40">
+              <TableHead>{label}</TableHead>
+              {terms.map((t) => (
+                <TableHead key={t.termId} className="text-right whitespace-nowrap">
+                  {termLabel(t)}
+                </TableHead>
+              ))}
+              {prev && <TableHead className="text-right whitespace-nowrap">Change</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sorted.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell className="font-medium">{r.name}</TableCell>
+                {terms.map((t) => {
+                  const v = r.byTerm.get(t.termId);
+                  return (
+                    <TableCell key={t.termId} className="text-right">
+                      {v ? (
+                        <span title={`${v.pupils} pupils · pass rate ${v.passRate.toFixed(0)}%`}>
+                          <span className="font-semibold" style={{ color: GC[gradeFor(v.average).grade] }}>
+                            {v.average.toFixed(1)}%
+                          </span>
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            ({v.passRate.toFixed(0)}% pass)
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                  );
+                })}
+                {prev && (
+                  <TableCell className="text-right text-xs">
+                    <Delta
+                      now={r.byTerm.get(last.termId)?.average}
+                      prev={r.byTerm.get(prev.termId)?.average}
+                    />
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SectionSelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: "" | "PRIMARY" | "SECONDARY";
+  onChange: (v: "" | "PRIMARY" | "SECONDARY") => void;
+}) {
+  return (
+    <div>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
+        Section
+      </Label>
+      <Select value={value} onValueChange={(v) => onChange(v as "" | "PRIMARY" | "SECONDARY")}>
+        <SelectTrigger id={id} className="w-40">
+          <SelectValue placeholder="All sections" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">All sections</SelectItem>
+          <SelectItem value="PRIMARY">Primary</SelectItem>
+          <SelectItem value="SECONDARY">Secondary</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function TrendsTab({ isTeacher }: { isTeacher: boolean }) {
+  const [classId, setClassId] = useState("");
+  const [section, setSection] = useState<"" | "PRIMARY" | "SECONDARY">("");
+  const { data: allClasses = [] } = useQuery({
+    queryKey: ["classes-ca"],
+    enabled: !isTeacher,
+    queryFn: () => api.classes.list(),
+  });
+  const { data: myClasses = [] } = useQuery({
+    queryKey: ["classes-ca-mine"],
+    enabled: isTeacher,
+    queryFn: () => api.classes.myClasses(),
+  });
+  const hasSecondary = allClasses.some(isSecondary);
+  const classes = (isTeacher ? myClasses : allClasses).filter(
+    (c) => !section || isSecondary(c) === (section === "SECONDARY"),
+  );
+  useEffect(() => {
+    if (isTeacher && !classId && myClasses.length > 0) setClassId(myClasses[0].id);
+  }, [isTeacher, myClasses, classId]);
+
+  const ready = !isTeacher || !!classId;
+  const { data: terms = [], isLoading } = useQuery({
+    queryKey: ["results-trends", classId, section],
+    enabled: ready,
+    queryFn: () => api.exams.trends(classId || undefined, classId ? undefined : section || undefined),
+  });
+
+  const subjectRows = useMemo(
+    () => pivotTrend(terms, (t) => t.subjects.map((s) => ({ ...s, id: s.subjectId }))),
+    [terms],
+  );
+  const classRows = useMemo(
+    () => pivotTrend(terms, (t) => t.classes.map((c) => ({ ...c, id: c.classId }))),
+    [terms],
+  );
+  const chartData = terms.map((t) => ({
+    term: termLabel(t),
+    average: t.average,
+    passRate: t.passRate,
+    pupils: t.pupils,
+  }));
+  const last = terms[terms.length - 1];
+  const prev = terms[terms.length - 2];
+  const cls = classes.find((c) => c.id === classId);
+  const scopeName = cls
+    ? `${cls.name}${cls.stream ? " " + cls.stream : ""}`
+    : section === "PRIMARY"
+      ? "Primary section"
+      : section === "SECONDARY"
+        ? "Secondary section"
+        : "Whole school";
+
+  function exportCsv() {
+    const head = ["Subject", ...terms.map(termLabel)];
+    const rows = [head];
+    rows.push(["Overall average", ...terms.map((t) => t.average.toFixed(1) + "%")]);
+    rows.push(["Overall pass rate", ...terms.map((t) => t.passRate.toFixed(1) + "%")]);
+    for (const r of [...subjectRows].sort((a, b) => a.name.localeCompare(b.name)))
+      rows.push([r.name, ...terms.map((t) => {
+        const v = r.byTerm.get(t.termId);
+        return v ? v.average.toFixed(1) + "%" : "";
+      })]);
+    toCsv(rows, `results-trends-${scopeName.replace(/\s+/g, "-").toLowerCase()}.csv`);
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-3 items-end">
+        <div>
+          <Label htmlFor="field-trends-class" className="text-xs text-muted-foreground">
+            Class
+          </Label>
+          <Select value={classId} onValueChange={setClassId}>
+            <SelectTrigger id="field-trends-class" className="w-48">
+              <SelectValue placeholder={isTeacher ? "Select class" : scopeName} />
+            </SelectTrigger>
+            <SelectContent>
+              {!isTeacher && (
+                <SelectItem value="">{section ? `All ${section.toLowerCase()} classes` : "Whole school"}</SelectItem>
+              )}
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                  {c.stream ? " " + c.stream : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {!isTeacher && hasSecondary && (
+          <SectionSelect
+            id="field-trends-section"
+            value={section}
+            onChange={(v) => {
+              setSection(v);
+              setClassId("");
+            }}
+          />
+        )}
+        {terms.length > 0 && (
+          <Button variant="outline" onClick={exportCsv}>
+            <Download className="h-4 w-4 mr-1" />
+            CSV
+          </Button>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground max-w-3xl">
+        Each term combines Test 1, Test 2, Mid Term and End of Term the same way as report cards. A
+        pupil passes with a term average of 50% or more. Class figures follow the pupils currently in
+        the class, so earlier terms show how that group of pupils did then.
+      </p>
+
+      {isLoading && ready && (
+        <div className="text-center text-muted-foreground py-16">Loading trends…</div>
+      )}
+      {!isLoading && ready && terms.length === 0 && (
+        <div className="text-center text-muted-foreground py-16">
+          No term results yet. Trends appear once marks are entered for Test 1, Test 2, Mid Term or
+          End of Term exams.
+        </div>
+      )}
+
+      {last && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Average · {termLabel(last)}</p>
+                <p className="text-2xl font-bold mt-1">{last.average.toFixed(1)}%</p>
+                <p className="text-xs mt-1">
+                  <Delta now={last.average} prev={prev?.average} /> {prev && "vs last term"}
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Pass rate · {termLabel(last)}</p>
+                <p className="text-2xl font-bold mt-1">{last.passRate.toFixed(1)}%</p>
+                <p className="text-xs mt-1">
+                  <Delta now={last.passRate} prev={prev?.passRate} /> {prev && "vs last term"}
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Pupils with results</p>
+                <p className="text-2xl font-bold mt-1">{last.pupils}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Terms compared</p>
+                <p className="text-2xl font-bold mt-1">{terms.length}</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {terms.length < 2 && (
+            <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+              Only one term has results so far. Changes will show here once a second term has marks.
+            </p>
+          )}
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                {scopeName}: average and pass rate by term
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={chartData} margin={{ top: 10, right: 20, bottom: 0, left: -10 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="term" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip formatter={(v: any, n: any) => [`${Number(v).toFixed(1)}%`, n]} />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="average"
+                    name="Average"
+                    stroke={GC.B}
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="passRate"
+                    name="Pass rate"
+                    stroke={GC.A}
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <TrendTable title="Subjects by term" label="Subject" rows={subjectRows} terms={terms} />
+          {!classId && classRows.length > 0 && (
+            <TrendTable
+              title="Classes by term"
+              label="Class"
+              rows={classRows}
+              terms={terms}
+              sortByName={false}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Tab: Department analysis (secondary) ─────────────────────────────────────
+// Results for each department's subjects in secondary classes, term by term, with a
+// subject × class × teacher breakdown. Administrators see every department; a Head of
+// Department sees their own.
+function DepartmentAnalysisTab() {
+  const { data: depts = [], isLoading, error } = useQuery({
+    queryKey: ["department-analysis"],
+    queryFn: () => api.departments.analysis(),
+  });
+  const [deptId, setDeptId] = useState("");
+  const [termId, setTermId] = useState("");
+  useEffect(() => {
+    if (!deptId && depts.length) setDeptId(depts[0].departmentId);
+  }, [depts, deptId]);
+  const dept: DepartmentResult | undefined = depts.find((d) => d.departmentId === deptId);
+  const terms = dept?.terms ?? [];
+  useEffect(() => {
+    if (terms.length && !terms.some((t) => t.termId === termId))
+      setTermId(terms[terms.length - 1].termId);
+  }, [terms, termId]);
+  const idx = terms.findIndex((t) => t.termId === termId);
+  const term = idx >= 0 ? terms[idx] : undefined;
+  const prev = idx > 0 ? terms[idx - 1] : undefined;
+  const label = (t: { termName: string; yearName: string }) => `${t.termName} ${t.yearName}`;
+
+  const teacherRows = useMemo(
+    () =>
+      (term?.subjects ?? []).flatMap((s) =>
+        s.classes.map((c) => ({
+          subject: s.name,
+          subjectId: s.subjectId,
+          ...c,
+          prevAvg: prev?.subjects
+            .find((ps) => ps.subjectId === s.subjectId)
+            ?.classes.find((pc) => pc.classId === c.classId)?.average,
+        })),
+      ),
+    [term, prev],
+  );
+
+  function exportCsv() {
+    if (!dept || !term) return;
+    const rows = [["Subject", "Class", "Teacher(s)", "Pupils", "Average %", "Pass rate %"]];
+    for (const r of teacherRows)
+      rows.push([
+        r.subject,
+        r.className,
+        r.teachers.join("; ") || "Unassigned",
+        String(r.pupils),
+        r.average.toFixed(1),
+        r.passRate.toFixed(1),
+      ]);
+    toCsv(rows, `department-${dept.name.replace(/\s+/g, "-").toLowerCase()}-${label(term).replace(/\s+/g, "-").toLowerCase()}.csv`);
+  }
+
+  if (isLoading) return <div className="text-center text-muted-foreground py-16">Loading…</div>;
+  if (error)
+    return <div className="text-center text-muted-foreground py-16">{(error as Error).message}</div>;
+  if (depts.length === 0)
+    return (
+      <div className="text-center text-muted-foreground py-16">
+        No departments yet. Set them up under Academic → Departments.
+      </div>
+    );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-3 items-end">
+        <div>
+          <Label htmlFor="field-dept" className="text-xs text-muted-foreground">
+            Department
+          </Label>
+          <Select value={deptId} onValueChange={(v) => { setDeptId(v); setTermId(""); }}>
+            <SelectTrigger id="field-dept" className="w-52">
+              <SelectValue placeholder="Department" />
+            </SelectTrigger>
+            <SelectContent>
+              {depts.map((d) => (
+                <SelectItem key={d.departmentId} value={d.departmentId}>
+                  {d.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {terms.length > 0 && (
+          <div>
+            <Label htmlFor="field-dept-term" className="text-xs text-muted-foreground">
+              Term
+            </Label>
+            <Select value={termId} onValueChange={setTermId}>
+              <SelectTrigger id="field-dept-term" className="w-44">
+                <SelectValue placeholder="Term" />
+              </SelectTrigger>
+              <SelectContent>
+                {terms.map((t) => (
+                  <SelectItem key={t.termId} value={t.termId}>
+                    {label(t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {term && (
+          <Button variant="outline" onClick={exportCsv}>
+            <Download className="h-4 w-4 mr-1" />
+            CSV
+          </Button>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground max-w-3xl">
+        Covers secondary classes only, using Test 1, Test 2, Mid Term and End of Term combined as on
+        report cards. A pupil's department score is the average of their subjects in this
+        department; they pass with 50% or more.
+      </p>
+
+      {!term ? (
+        <div className="text-center text-muted-foreground py-16">
+          No results yet for {dept?.name}'s subjects in secondary classes.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Department average</p>
+                <p className="text-2xl font-bold mt-1">{term.average.toFixed(1)}%</p>
+                <p className="text-xs mt-1">
+                  <Delta now={term.average} prev={prev?.average} /> {prev && "vs previous term"}
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Pass rate</p>
+                <p className="text-2xl font-bold mt-1">{term.passRate.toFixed(1)}%</p>
+                <p className="text-xs mt-1">
+                  <Delta now={term.passRate} prev={prev?.passRate} /> {prev && "vs previous term"}
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Pupils with results</p>
+                <p className="text-2xl font-bold mt-1">{term.pupils}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <p className="text-xs text-muted-foreground">Subjects</p>
+                <p className="text-2xl font-bold mt-1">{term.subjects.length}</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {terms.length > 1 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  {dept?.name}: average and pass rate by term
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={220}>
+                  <LineChart
+                    data={terms.map((t) => ({ term: label(t), average: t.average, passRate: t.passRate }))}
+                    margin={{ top: 10, right: 20, bottom: 0, left: -10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="term" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                    <Tooltip formatter={(v: any, n: any) => [`${Number(v).toFixed(1)}%`, n]} />
+                    <Legend />
+                    <Line type="monotone" dataKey="average" name="Average" stroke={GC.B} strokeWidth={2} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="passRate" name="Pass rate" stroke={GC.A} strokeWidth={2} dot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Subjects · {label(term)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40">
+                    <TableHead>Subject</TableHead>
+                    <TableHead className="text-right">Pupils</TableHead>
+                    <TableHead className="text-right">Average</TableHead>
+                    <TableHead className="text-right">Pass rate</TableHead>
+                    {prev && <TableHead className="text-right">Change</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {term.subjects.map((s) => (
+                    <TableRow key={s.subjectId}>
+                      <TableCell className="font-medium">{s.name}</TableCell>
+                      <TableCell className="text-right">{s.pupils}</TableCell>
+                      <TableCell className="text-right font-semibold" style={{ color: GC[gradeFor(s.average).grade] }}>
+                        {s.average.toFixed(1)}%
+                      </TableCell>
+                      <TableCell className="text-right">{s.passRate.toFixed(0)}%</TableCell>
+                      {prev && (
+                        <TableCell className="text-right text-xs">
+                          <Delta
+                            now={s.average}
+                            prev={prev.subjects.find((p) => p.subjectId === s.subjectId)?.average}
+                          />
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Results by teacher · {label(term)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40">
+                    <TableHead>Subject</TableHead>
+                    <TableHead>Class</TableHead>
+                    <TableHead>Teacher</TableHead>
+                    <TableHead className="text-right">Pupils</TableHead>
+                    <TableHead className="text-right">Average</TableHead>
+                    <TableHead className="text-right">Pass rate</TableHead>
+                    {prev && <TableHead className="text-right">Change</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {teacherRows.map((r) => (
+                    <TableRow key={`${r.subjectId}:${r.classId}`}>
+                      <TableCell className="font-medium">{r.subject}</TableCell>
+                      <TableCell>{r.className}</TableCell>
+                      <TableCell className={r.teachers.length ? "" : "text-muted-foreground"}>
+                        {r.teachers.length ? r.teachers.join(", ") : "Unassigned"}
+                      </TableCell>
+                      <TableCell className="text-right">{r.pupils}</TableCell>
+                      <TableCell className="text-right font-semibold" style={{ color: GC[gradeFor(r.average).grade] }}>
+                        {r.average.toFixed(1)}%
+                      </TableCell>
+                      <TableCell className="text-right">{r.passRate.toFixed(0)}%</TableCell>
+                      {prev && (
+                        <TableCell className="text-right text-xs">
+                          <Delta now={r.average} prev={r.prevAvg} />
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+          <p className="text-xs text-muted-foreground">
+            "Teacher" shows who is assigned to that subject in that class today.
+          </p>
+        </>
       )}
     </div>
   );

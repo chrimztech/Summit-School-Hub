@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, isSecondary } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,13 +77,35 @@ function Marks() {
     queryFn: () => api.classes.myClasses(),
   });
   const classes = isTeacher ? myClasses : allClasses;
+  // Primary: the class teacher enters every subject. Secondary: a teacher only enters the
+  // subjects they're assigned to teach in that class (the server enforces the same rule).
+  const { data: myAssignments = [] } = useQuery({
+    queryKey: ["teaching-assignments", "mine"],
+    enabled: isTeacher,
+    queryFn: () => api.teachingAssignments.mine(),
+  });
+  const selectedClass = classes.find((c) => c.id === classId);
+  const secondaryRestricted = isTeacher && isSecondary(selectedClass);
+  const subjects = useMemo(
+    () =>
+      secondaryRestricted
+        ? allSubjects.filter((s) =>
+            myAssignments.some((a) => a.classId === classId && a.subjectId === s.id),
+          )
+        : allSubjects,
+    [allSubjects, myAssignments, classId, secondaryRestricted],
+  );
 
   useEffect(() => {
     if (!classId && classes.length >= 1) setClassId(classes[0].id);
   }, [classes, classId]);
   useEffect(() => {
-    if (!subjectId && allSubjects.length >= 1) setSubjectId(allSubjects[0].id);
-  }, [allSubjects, subjectId]);
+    if (subjects.length === 0) {
+      if (subjectId) setSubjectId("");
+    } else if (!subjects.some((s) => s.id === subjectId)) {
+      setSubjectId(subjects[0].id);
+    }
+  }, [subjects, subjectId]);
   useEffect(() => {
     setExamId("");
   }, [termId]);
@@ -228,7 +250,7 @@ function Marks() {
                 <SelectValue placeholder="Subject" />
               </SelectTrigger>
               <SelectContent>
-                {allSubjects.map((s) => (
+                {subjects.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.name}
                   </SelectItem>
@@ -236,6 +258,11 @@ function Marks() {
               </SelectContent>
             </Select>
           </div>
+          {secondaryRestricted && subjects.length === 0 && (
+            <p className="text-sm text-muted-foreground self-center">
+              You're not assigned to teach any subject in this class. Ask your Head of Department.
+            </p>
+          )}
           <Button
             onClick={() => save.mutate()}
             disabled={!examId || !subjectId || !classId || save.isPending || viewingHistory}

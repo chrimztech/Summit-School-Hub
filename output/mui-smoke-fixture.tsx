@@ -27,6 +27,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import SignInPage from "@/components/SignInPage";
 import LandingPage from "@/components/LandingPage";
 import { Users } from "lucide-react";
+import { DashboardAgenda } from "@/components/DashboardAgenda";
+import { AppSidebar } from "@/components/AppSidebar";
+import { Route as DashboardRoute } from "@/routes/_authenticated/dashboard";
 
 function Components() {
   return (
@@ -91,6 +94,52 @@ function Components() {
 export async function renderReview(kind: "components" | "login" | "landing") {
   const Component = kind === "login" ? SignInPage : kind === "landing" ? LandingPage : Components;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const route = createRootRoute({
+    component: () => (
+      <QueryClientProvider client={client}>
+        <MaterialThemeProvider>
+          <Component />
+        </MaterialThemeProvider>
+      </QueryClientProvider>
+    ),
+  });
+  const router = createRouter({
+    routeTree: route,
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await router.load();
+  const html = renderToString(<RouterProvider router={router} />);
+  client.clear();
+  return html;
+}
+
+export async function renderExperience(
+  kind: "dashboard" | "dashboard-hidden" | "agenda" | "agenda-empty" | "sidebar",
+) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["hidden-modules"], kind === "dashboard-hidden" ? ["/calendar"] : []);
+  client.setQueryData(["school-settings-print"], { name: "Review Academy" });
+  client.setQueryData(["ann"], []);
+  const day = 86_400_000;
+  const date = (offset: number) => new Date(Date.now() + offset * day).toISOString();
+  client.setQueryData(
+    ["events", ""],
+    kind === "agenda"
+      ? [
+          { id: "past", title: "Past review event", startsAt: date(-3), endsAt: date(-2) },
+          { id: "late", title: "Later review event", startsAt: date(5) },
+          { id: "ongoing", title: "Ongoing review event", startsAt: date(-1), endsAt: date(1) },
+          { id: "next", title: "Next review event", startsAt: date(2), location: "Review hall" },
+          { id: "third", title: "Third review event", startsAt: date(3) },
+          { id: "last", title: "Beyond review limit", startsAt: date(7) },
+        ]
+      : [],
+  );
+  const Component = kind.startsWith("dashboard")
+    ? DashboardRoute.options.component!
+    : kind === "sidebar"
+      ? AppSidebar
+      : DashboardAgenda;
   const route = createRootRoute({
     component: () => (
       <QueryClientProvider client={client}>

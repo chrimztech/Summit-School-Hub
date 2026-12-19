@@ -162,7 +162,8 @@ export function SchoolSettingsWorkspace({
                     placeholder="Upload your school logo"
                   />
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    Used across the website, workspace and printed documents.
+                    Used across the website, workspace, printed documents and as the browser-tab
+                    icon. A square image works best.
                   </p>
                 </div>
                 <div>
@@ -173,7 +174,8 @@ export function SchoolSettingsWorkspace({
                     placeholder="Upload a school photo"
                   />
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    A welcoming image on your school’s overview page.
+                    A welcoming image on your school’s overview page, shown until you add posters
+                    with “Edit dashboard”.
                   </p>
                 </div>
               </div>

@@ -822,9 +822,19 @@ function EnrolDialog({
   const [bill, setBill] = useState(true);
   const spaces = activity.capacity != null ? activity.capacity - activity.enrolledCount : null;
 
+  const [classFilter, setClassFilter] = useState("ALL");
+  // Classes that have at least one eligible pupil, in grade order of first appearance.
+  const classOptions = useMemo(() => {
+    const m = new Map<string, string>();
+    pupils.forEach((p) => m.set(p.classId ?? "NONE", p.className ?? "No class"));
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+  }, [pupils]);
   const shown = pupils.filter(
-    (p) => !q || `${p.fullName} ${p.admissionNo ?? ""} ${p.className ?? ""}`.toLowerCase().includes(q.toLowerCase()),
+    (p) =>
+      (classFilter === "ALL" || (p.classId ?? "NONE") === classFilter) &&
+      (!q || `${p.fullName} ${p.admissionNo ?? ""} ${p.className ?? ""}`.toLowerCase().includes(q.toLowerCase())),
   );
+  const allShownPicked = shown.length > 0 && shown.every((p) => picked.includes(p.id));
   const enrol = useMutation({
     mutationFn: () =>
       api.activities.enroll(activity.id, { pupilIds: picked, role, startDate, bill }),
@@ -854,7 +864,44 @@ function EnrolDialog({
               {spaces} place{spaces === 1 ? "" : "s"} left.
             </p>
           )}
-          <Input placeholder="Search by name, admission no. or class" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Select value={classFilter} onValueChange={setClassFilter}>
+              <SelectTrigger className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All classes</SelectItem>
+                {classOptions.map(([id, name]) => (
+                  <SelectItem key={id} value={id}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              className="min-w-40 flex-1"
+              placeholder="Search by name or admission no."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          {shown.length > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2 font-medium">
+                <Checkbox
+                  checked={allShownPicked}
+                  onCheckedChange={(v) =>
+                    setPicked((cur) => {
+                      const ids = shown.map((p) => p.id);
+                      return v ? [...new Set([...cur, ...ids])] : cur.filter((id) => !ids.includes(id));
+                    })
+                  }
+                />
+                {classFilter === "ALL" ? "Select all listed" : "Select the whole class"} ({shown.length})
+              </label>
+              <span className="text-muted-foreground">{picked.length} selected</span>
+            </div>
+          )}
           <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
             {isLoading ? (
               <p className="p-2 text-sm text-muted-foreground">Loading…</p>

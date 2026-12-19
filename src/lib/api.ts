@@ -204,17 +204,45 @@ export const api = {
     list: () => get<SchoolClass[]>("/classes"),
     myClasses: () => get<SchoolClass[]>("/classes/my"),
     get: (id: string) => get<SchoolClass>(`/classes/${id}`),
-    create: (data: Partial<SchoolClass>) => post<SchoolClass>("/classes", data),
-    update: (id: string, data: Partial<SchoolClass>) => put<SchoolClass>(`/classes/${id}`, data),
+    create: (data: Partial<SchoolClass> & { departmentId?: string }) =>
+      post<SchoolClass>("/classes", data),
+    update: (id: string, data: Partial<SchoolClass> & { departmentId?: string }) =>
+      put<SchoolClass>(`/classes/${id}`, data),
     delete: (id: string) => del(`/classes/${id}`),
   },
 
   subjects: {
     list: () => get<Subject[]>("/subjects"),
-    create: (data: { name: string; code?: string }) => post<Subject>("/subjects", data),
-    update: (id: string, data: { name: string; code?: string }) =>
+    create: (data: { name: string; code?: string; departmentId?: string }) =>
+      post<Subject>("/subjects", data),
+    update: (id: string, data: { name: string; code?: string; departmentId?: string }) =>
       put<Subject>(`/subjects/${id}`, data),
     delete: (id: string) => del(`/subjects/${id}`),
+  },
+
+  departments: {
+    list: () => get<DepartmentSummary[]>("/departments"),
+    mine: () => get<Department[]>("/departments/mine"),
+    teachers: () => get<DepartmentMember[]>("/departments/teachers"),
+    get: (id: string) => get<DepartmentDetail>(`/departments/${id}`),
+    create: (data: DepartmentInput) => post<Department>("/departments", data),
+    update: (id: string, data: DepartmentInput) => put<Department>(`/departments/${id}`, data),
+    delete: (id: string) => del(`/departments/${id}`),
+    setSubjects: (id: string, ids: string[]) =>
+      put<DepartmentDetail>(`/departments/${id}/subjects`, { ids }),
+    setMembers: (id: string, members: { staffId: string; primary: boolean }[]) =>
+      put<DepartmentDetail>(`/departments/${id}/members`, { members }),
+    /** Department results for secondary classes, term by term. */
+    analysis: () => get<DepartmentResult[]>("/exams/analysis/departments"),
+  },
+
+  teachingAssignments: {
+    list: (filter: { classId?: string; teacherId?: string; subjectId?: string } = {}) =>
+      get<TeachingAssignment[]>("/teaching-assignments", filter),
+    mine: () => get<TeachingAssignment[]>("/teaching-assignments/my"),
+    assign: (data: { teacherId: string; subjectId: string; classIds: string[] }) =>
+      post<TeachingAssignment[]>("/teaching-assignments", data),
+    remove: (id: string) => del(`/teaching-assignments/${id}`),
   },
 
   academicYears: {
@@ -249,6 +277,9 @@ export const api = {
     create: (data: Partial<Exam>) => post<Exam>("/exams", data),
     update: (id: string, data: Partial<Exam>) => put<Exam>(`/exams/${id}`, data),
     delete: (id: string) => del(`/exams/${id}`),
+    /** Results trends across terms (term-report assessments only), scoped like marks. */
+    trends: (classId?: string, section?: "PRIMARY" | "SECONDARY") =>
+      get<TermTrend[]>("/exams/analysis/trends", { classId, section }),
     marks: {
       list: (examId: string) => get<Mark[]>(`/exams/${examId}/marks`),
       save: (
@@ -1016,6 +1047,22 @@ export interface Staff {
   roleCategory?: string;
   userId?: string;
 }
+export type ClassSection = "PRIMARY" | "JUNIOR_SECONDARY" | "SENIOR_SECONDARY";
+export const SECTION_LABEL: Record<ClassSection, string> = {
+  PRIMARY: "Primary",
+  JUNIOR_SECONDARY: "Junior secondary",
+  SENIOR_SECONDARY: "Senior secondary",
+};
+export const isSecondary = (c?: { section?: ClassSection | string } | null) =>
+  !!c?.section && c.section !== "PRIMARY";
+export interface Department {
+  id: string;
+  name: string;
+  code?: string | null;
+  description?: string | null;
+  headStaffId?: string | null;
+  headName?: string | null;
+}
 export interface SchoolClass {
   id: string;
   name: string;
@@ -1024,11 +1071,73 @@ export interface SchoolClass {
   capacity?: number;
   classTeacher?: Staff;
   classTeacherId?: string;
+  /** Primary classes are taught entirely by their class teacher; secondary ones by subject teachers. */
+  section?: ClassSection;
+  /** Pathway department, secondary classes only. */
+  department?: Department | null;
 }
 export interface Subject {
   id: string;
   name: string;
   code?: string;
+  department?: Department | null;
+}
+export interface DepartmentSummary {
+  department: Department;
+  subjects: number;
+  teachers: number;
+  classes: number;
+}
+export interface DepartmentMember {
+  staffId: string;
+  fullName: string;
+  staffNo?: string;
+  primary: boolean;
+}
+export interface TeachingAssignment {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  subjectId: string;
+  subjectName: string;
+  classId: string;
+  className: string;
+  section: ClassSection;
+}
+export interface DepartmentDetail {
+  department: Department;
+  subjects: Subject[];
+  members: DepartmentMember[];
+  classes: SchoolClass[];
+  assignments: TeachingAssignment[];
+}
+export interface DepartmentInput {
+  name: string;
+  code?: string;
+  description?: string;
+  headStaffId?: string | null;
+}
+export interface DeptClassResult extends TrendStat {
+  classId: string;
+  className: string;
+  teachers: string[];
+}
+export interface DeptSubjectResult extends TrendStat {
+  subjectId: string;
+  name: string;
+  classes: DeptClassResult[];
+}
+export interface DeptTermResult extends TrendStat {
+  termId: string;
+  termName: string;
+  yearName: string;
+  startDate: string;
+  subjects: DeptSubjectResult[];
+}
+export interface DepartmentResult {
+  departmentId: string;
+  name: string;
+  terms: DeptTermResult[];
 }
 export interface AcademicYear {
   id: string;
@@ -1065,6 +1174,20 @@ export interface Exam {
   outOf: number;
   weight: number;
 }
+export interface TrendStat {
+  pupils: number;
+  average: number;
+  passRate: number;
+}
+export interface TermTrend extends TrendStat {
+  termId: string;
+  termName: string;
+  yearName: string;
+  startDate: string;
+  subjects: (TrendStat & { subjectId: string; name: string })[];
+  classes: (TrendStat & { classId: string; name: string })[];
+}
+
 export interface Mark {
   id: string;
   pupil: Pupil;

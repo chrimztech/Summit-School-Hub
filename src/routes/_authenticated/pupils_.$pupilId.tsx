@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { PupilActivitiesPanel } from "@/components/PupilActivitiesPanel";
 import { useAuth, hasPermission } from "@/lib/auth";
+import { useHiddenModules } from "@/lib/modules";
 import { PayOnlineDialog } from "@/components/PayOnlineDialog";
 import { money } from "@/lib/format";
 import {
@@ -76,8 +77,10 @@ function PupilDetail() {
     queryFn: () => api.promotions.history(pupilId),
   });
   const { permissions } = useAuth();
+  const hiddenModules = useHiddenModules();
   const canSeeActivities =
-    hasPermission(permissions, "activities:view") || hasPermission(permissions, "activities:manage");
+    !hiddenModules.includes("/activities") &&
+    (hasPermission(permissions, "activities:view") || hasPermission(permissions, "activities:manage"));
   const { data: activities } = useQuery({
     queryKey: ["pupil-activities", pupilId],
     queryFn: () => api.activities.forPupil(pupilId),
@@ -164,8 +167,10 @@ function PupilDetail() {
             <TabsTrigger value="guardians">Guardians</TabsTrigger>
             <TabsTrigger value="fees">Fees</TabsTrigger>
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            <TabsTrigger value="health">Health</TabsTrigger>
-            <TabsTrigger value="discipline">Discipline</TabsTrigger>
+            {!hiddenModules.includes("/health") && <TabsTrigger value="health">Health</TabsTrigger>}
+            {!hiddenModules.includes("/discipline") && (
+              <TabsTrigger value="discipline">Discipline</TabsTrigger>
+            )}
             <TabsTrigger value="promotions">Promotion history</TabsTrigger>
             {canSeeActivities && <TabsTrigger value="activities">Activities</TabsTrigger>}
           </TabsList>
