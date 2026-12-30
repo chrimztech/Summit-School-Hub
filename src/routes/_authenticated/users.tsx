@@ -38,6 +38,7 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Pencil,
   Plus,
   ShieldCheck,
   Lock,
@@ -163,6 +164,8 @@ function UsersTab() {
   const [resetting, setResetting] = useState<{ id: string; email: string } | null>(null);
   const [resetPw, setResetPw] = useState("");
   const [showResetPw, setShowResetPw] = useState(false);
+  const [editing, setEditing] = useState<{ id: string } | null>(null);
+  const [editForm, setEditForm] = useState({ fullName: "", email: "" });
   const [search, setSearch] = useState("");
 
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: () => api.users.list() });
@@ -201,6 +204,20 @@ function UsersTab() {
       toast.success("User created — they will be prompted to change password on first login");
       setForm({ fullName: "", email: "", password: "", role: "TEACHER" });
       setOpen(false);
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const updateUser = useMutation({
+    mutationFn: () =>
+      api.users.update(editing!.id, {
+        fullName: editForm.fullName.trim(),
+        email: editForm.email.trim(),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["users"] });
+      toast.success("Account updated");
+      setEditing(null);
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -446,6 +463,17 @@ function UsersTab() {
                           size="icon"
                           variant="ghost"
                           onClick={() => {
+                            setEditing({ id: u.id });
+                            setEditForm({ fullName: u.fullName ?? "", email: u.email });
+                          }}
+                          title="Edit name & email"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
                             setResetting({ id: u.id, email: u.email });
                             setResetPw("");
                           }}
@@ -527,6 +555,47 @@ function UsersTab() {
             </Button>
             <p className="text-xs text-muted-foreground">
               The user will be prompted to change this password on their next login.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit account</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="field-users-edit-name">Full name</Label>
+              <Input
+                id="field-users-edit-name"
+                value={editForm.fullName}
+                onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                placeholder="e.g. Mary Tembo"
+              />
+            </div>
+            <div>
+              <Label htmlFor="field-users-edit-email">Email (sign-in)</Label>
+              <Input
+                id="field-users-edit-email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                placeholder="name@school.co.zm"
+              />
+            </div>
+            <Button
+              className="w-full"
+              disabled={
+                !editForm.fullName.trim() || !editForm.email.trim() || updateUser.isPending
+              }
+              onClick={() => updateUser.mutate()}
+            >
+              {updateUser.isPending ? "Saving…" : "Save changes"}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Changing the email changes what this person signs in with.
             </p>
           </div>
         </DialogContent>

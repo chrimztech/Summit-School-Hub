@@ -732,6 +732,8 @@ export const api = {
     list: () => get<AppUser[]>("/admin/users"),
     create: (data: { email: string; password: string; fullName: string; roles: string[] }) =>
       post<AppUser>("/admin/users", data),
+    update: (id: string, data: { fullName: string; email: string }) =>
+      put<AppUser>(`/admin/users/${id}`, data),
     delete: (id: string) => del(`/admin/users/${id}`),
     resetPassword: (id: string, password: string) =>
       post(`/admin/users/${id}/reset-password`, { password }),
