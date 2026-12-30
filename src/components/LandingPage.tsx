@@ -186,7 +186,7 @@ export default function LandingPage() {
             <SchoolMark src={school?.logoUrl} />
             <span>
               {name}
-              <small>Learn. Belong. Become.</small>
+              <small>{school?.motto || "Learn. Belong. Become."}</small>
             </span>
           </a>
           <nav aria-label="School website" className="academy-desktop-nav">
@@ -655,7 +655,7 @@ export default function LandingPage() {
                 <SchoolMark src={school?.logoUrl} />
                 <span>
                   {name}
-                  <small>Learn. Belong. Become.</small>
+                  <small>{school?.motto || "Learn. Belong. Become."}</small>
                 </span>
               </a>
               <p>{school?.motto || "Rooted in values. Reaching for possibility."}</p>
