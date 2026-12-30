@@ -33,6 +33,17 @@
   height: 100%;
   width: 100%;
 }
+/* A real uploaded logo fills its box: no book-cover frame or padding, and a square footprint so a
+   square crest isn't shrunk into the taller default shape. */
+.school-mark.has-logo {
+  border: none;
+  padding: 0;
+  border-radius: 8px;
+}
+.school-mark.has-logo:not(.h-full) {
+  width: auto;
+  aspect-ratio: 1 / 1;
+}
 
 /*
  * Design system definition.

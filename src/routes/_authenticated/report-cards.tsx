@@ -801,7 +801,11 @@ function ReportCardTab({
         <Card className="max-w-3xl mx-auto">
           <CardHeader className="border-b pb-4">
             <div className="flex items-center gap-4">
-              <img src="/logo.png" alt="" className="h-14 w-14 object-contain" />
+              <img
+                src={school?.logoUrl || "/logo.png"}
+                alt=""
+                className="h-14 w-14 object-contain"
+              />
               <div>
                 <CardTitle className="text-xl">{school?.name ?? "School"}</CardTitle>
                 {school?.motto && (

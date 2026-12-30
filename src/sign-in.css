@@ -68,6 +68,13 @@
   padding: 6px;
   color: var(--school-gold);
 }
+.school-login-brand .school-mark.has-logo {
+  border: none;
+  padding: 0;
+  width: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+}
 .school-login-brand > span:last-child {
   font-size: clamp(15px, 1.1vw, 20px);
   font-weight: 700;

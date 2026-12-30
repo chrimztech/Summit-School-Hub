@@ -15,6 +15,7 @@ import { AcademicYearProvider } from "@/lib/academicYear";
 import { Toaster } from "@/components/ui/sonner";
 import { MaterialThemeProvider } from "@/components/MaterialThemeProvider";
 import { SchoolFavicon } from "@/components/SchoolBrand";
+import { api } from "@/lib/api";
 
 function NotFoundComponent() {
   return (
@@ -74,17 +75,23 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: (ctx) => {
+    // Use the school's real name in the tab title and og:title that ship in the first HTML, so the
+    // tab doesn't briefly read the built-in default before the client rewrites it.
+    const name =
+      (ctx as unknown as { loaderData?: { brand?: { name?: string } | null } }).loaderData?.brand
+        ?.name || "Summit Grove Academy";
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Summit Grove Academy" },
+      { title: name },
       {
         name: "description",
         content:
           "For Premium Education — manage pupils, parents, staff, attendance, fees, exams and more.",
       },
-      { property: "og:title", content: "Summit Grove Academy" },
+      { property: "og:title", content: name },
       { property: "og:description", content: "For Premium Education" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -100,7 +107,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap",
       },
     ],
-  }),
+    };
+  },
+  // Fetch the school's branding during server render so the first HTML already carries the real
+  // name and logo. Without this the page paints the built-in defaults first and then swaps once the
+  // browser fetches branding — the visible flicker on reload. Returned as loader data (which the
+  // router serializes to the client), it seeds the branding query as initialData on both sides.
+  loader: async ({ context }) => {
+    try {
+      const brand = await context.queryClient.ensureQueryData({
+        queryKey: ["public-branding"],
+        queryFn: () => api.public.branding(),
+        staleTime: 60_000,
+      });
+      return { brand };
+    } catch {
+      return { brand: null };
+    }
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

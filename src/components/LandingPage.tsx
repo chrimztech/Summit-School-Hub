@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -93,11 +93,20 @@ function webLink(value?: string) {
   }
 }
 
+const indexRoute = getRouteApi("/");
+
 export default function LandingPage() {
   const { user } = useAuth();
+  // Seeded from the route loader (fetched during SSR) so the hero renders the real content on the
+  // first paint — no flash of the built-in defaults on reload.
+  const loaderData = indexRoute.useLoaderData() as
+    | { landing?: Awaited<ReturnType<typeof api.public.landing>> | null }
+    | undefined;
   const { data: school } = useQuery({
     queryKey: ["public-landing"],
     queryFn: () => api.public.landing(),
+    initialData: loaderData?.landing ?? undefined,
+    staleTime: 60_000,
   });
   const name = school?.name?.trim() || DEFAULT_SCHOOL_NAME;
   const images = parseImages(school?.heroImages);

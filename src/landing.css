@@ -103,6 +103,13 @@
   color: inherit;
   padding: 8px;
 }
+.academy-site .school-mark.has-logo {
+  border: none;
+  padding: 0;
+  width: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+}
 .academy-site .school-mark img {
   width: 100%;
   height: 100%;

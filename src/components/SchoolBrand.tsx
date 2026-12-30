@@ -1,23 +1,35 @@
 import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { api } from "@/lib/api";
 
 export const DEFAULT_SCHOOL_NAME = "Summit Grove Academy";
 
+type Brand = Awaited<ReturnType<typeof api.public.branding>>;
+const rootRoute = getRouteApi("__root__");
+
 export function useSchoolBrand() {
+  // The root loader fetched branding during SSR and the router serialized it here, so the first
+  // render on both server and client already has the real brand — this is what stops the reload
+  // flicker. The query still revalidates in the background once stale.
+  const loaderData = rootRoute.useLoaderData() as { brand?: Brand | null } | undefined;
   return useQuery({
     queryKey: ["public-branding"],
     queryFn: () => api.public.branding(),
+    initialData: loaderData?.brand ?? undefined,
     staleTime: 60_000,
   });
 }
 
 export function SchoolMark({ src, className = "" }: { src?: string; className?: string }) {
   const [failedSrc, setFailedSrc] = useState<string>();
+  const showImg = !!src && failedSrc !== src;
+  // A real uploaded logo (a crest or photo) renders without the book-cover frame and padding that
+  // suit the default icon, so it fills its box and reads clearly instead of shrinking inside it.
   return (
-    <span className={"school-mark " + className} aria-hidden="true">
-      {src && failedSrc !== src ? (
+    <span className={"school-mark " + (showImg ? "has-logo " : "") + className} aria-hidden="true">
+      {showImg ? (
         <img src={src} alt="" onError={() => setFailedSrc(src)} />
       ) : (
         <BookOpen strokeWidth={1.4} />
@@ -65,5 +77,24 @@ export function SchoolFavicon() {
       cancelled = true;
     };
   }, [logo]);
+
+  // Tab titles: page titles are set per route ("Dashboard", "Sign in — <default name>"), and the
+  // router rewrites <title> on every navigation. Swap the built-in default name for the school's
+  // saved name, and add the school name to titles that don't mention it, e.g.
+  // "Dashboard · Hope Christian School".
+  const name = brand?.name?.trim();
+  useEffect(() => {
+    if (!name) return;
+    const fix = () => {
+      const t = document.title;
+      let next = t.includes(DEFAULT_SCHOOL_NAME) ? t.split(DEFAULT_SCHOOL_NAME).join(name) : t;
+      if (!next.includes(name)) next = next ? `${next} · ${name}` : name;
+      if (next !== t) document.title = next;
+    };
+    fix();
+    const observer = new MutationObserver(fix);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [name]);
   return null;
 }

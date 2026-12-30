@@ -1,6 +1,16 @@
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
+// On the server (SSR) there is no window/localStorage and a relative "/api" has no host, so public
+// data fetched during render must call the backend on this machine by an absolute URL. On the
+// client the request goes through the same-origin "/api" proxy as before.
+const SSR = typeof window === "undefined";
+const BASE_URL = SSR
+  ? (
+      (typeof process !== "undefined" && process.env.INTERNAL_API_URL) ||
+      "http://127.0.0.1:8091/api"
+    ).replace(/\/$/, "")
+  : (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 
 function getToken(): string | null {
+  if (typeof localStorage === "undefined") return null;
   return localStorage.getItem("bm_token");
 }
 
@@ -91,7 +101,7 @@ async function request<T>(
   params?: Record<string, string | number | boolean | undefined>,
 ): Promise<T> {
   const token = getToken();
-  const url = new URL(BASE_URL + path, window.location.origin);
+  const url = SSR ? new URL(BASE_URL + path) : new URL(BASE_URL + path, window.location.origin);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
